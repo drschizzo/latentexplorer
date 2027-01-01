@@ -84,3 +84,6 @@ L'adresse compte : `localhost` et `127.0.0.1`, ou deux ports, ont chacun leur ca
 Une page autonome, sans réseau ni modèle : `index.html` (le texte), `figures.js` (les figures, qui calculent les parts avec le
 vrai `js/espace.js`) et `images/`, produites par `outils/explications.py`. Si `PENTE` ou le mélange change, refaire les
 images et relire les chiffres du texte.
+
+Les termes techniques y restent en anglais quand c'est l'usage : token, prompt, seed, step, embedding, padding, softmax,
+keyframe. Un exemple doit montrer l'effet dont il parle : regarder chaque image produite avant de la garder.
