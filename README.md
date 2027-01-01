@@ -40,5 +40,5 @@ environnement avec `torch==2.7.1` et `numpy<2.4` : il échoue avec PyTorch 2.16.
 
 [Architecture](docs/ARCHITECTURE.md) · [Protocole](docs/PROTOCOLE.md) · [Décisions](docs/DECISIONS.md) · [Feuille de route](docs/FEUILLE_DE_ROUTE.md)
 
-Les modèles ont leurs propres licences : [LFM2.5-350M-Tiny-Image-Exp](https://huggingface.co/m3at/LFM2.5-350M-Tiny-Image-Exp)
+Le code est sous [licence MIT](LICENSE). Les modèles ont leurs propres licences : [LFM2.5-350M-Tiny-Image-Exp](https://huggingface.co/m3at/LFM2.5-350M-Tiny-Image-Exp)
 (LFM Open License) et [FLUX.2 klein 4B](https://huggingface.co/mflux-community/flux2-klein-4b-mflux-q4) (Apache 2.0).
