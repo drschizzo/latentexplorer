@@ -141,7 +141,7 @@ poids du masque : 1 / 0,6⁴ =  7,7     part :  7,7 / (39,1 + 7,7) = 16 %</co
 <p>Le petit modèle dessine en 256 × 256 pixels. Le rendu HD est confié à un autre modèle, FLUX.2 klein, dont la partie qui dessine compte à elle seule près de quatre milliards de paramètres, contre moins d’un milliard pour tout le petit modèle. Il est trop lent pour suivre le curseur : 5 secondes pour une image de 512 pixels de côté. Comment retrouve-t-il la même image, alors qu’il ne connaît ni la carte, ni les parts, ni le bruit de départ ?</p>
 <p>La réponse est qu’<strong>on lui montre l’image</strong>. On ne lui demande pas de la réinventer à partir de la phrase, mais de la restaurer.</p>
 <figure class="figure" id="fig-hd"><div class="scene"><div class="boutons tailles"></div><div class="compare" aria-label="Comparer les deux images"><div></div><div class="dessus"></div><hr><span>256 × 256</span><span></span></div><div class="boutons zones"></div></div>
-  <figcaption><b>Figure 10.</b> Un mélange de tigre et de masque, à gauche tel que l’a dessiné le petit modèle, à droite sa version HD. Faire glisser la séparation. Les deux moitiés ne se raccordent pas tout à fait : on y revient plus bas.</figcaption></figure>
+  <figcaption><b>Figure 10.</b> Un mélange de tigre et de masque, à gauche tel que l’a dessiné le petit modèle, à droite sa version HD. Faire glisser la séparation. Les deux moitiés ne se raccordent pas tout à fait : on y revient plus bas, avec la correction que fait l’application.</figcaption></figure>
 <h3>Ce que reçoit le grand modèle</h3>
 <p>Il part lui aussi d’une grille de bruit, plus grande : 32 × 32 cases pour une image de 512 pixels. Il reçoit en plus deux choses :</p>
 <ul>
@@ -163,12 +163,13 @@ poids du masque : 1 / 0,6⁴ =  7,7     part :  7,7 / (39,1 + 7,7) = 16 %</co
 <p>On peut aussi faire l’inverse : réduire la version HD à 256 pixels, et la comparer à l’original. Si elle n’avait fait qu’ajouter des détails, on retrouverait à peu près l’original.</p>
 <figure class="figure" id="fig-reduite"><div class="scene"><div class="cols"><div><div class="carre"></div><p>Original</p></div><div><div class="carre"></div><p>Version HD réduite à 256 pixels</p></div><div><div class="carre"></div><p>Différence</p></div><div><div class="carre"></div><p>Différence après recalage</p></div></div></div>
   <figcaption><b>Figure 14.</b> Les différences sont amplifiées deux fois : noir, aucune différence. Le recalage déplace la version HD de quelques pixels pour la superposer au mieux à l’original.</figcaption></figure>
-<p>La différence est nette, et concentrée sur les contours. Une partie vient d’un effet discret : le grand modèle redessine l’image <strong>un peu décalée</strong>. Sur nos quatre essais, le décalage va d’environ 1 à 3,5 pixels à l’échelle de l’original, avec un changement de taille de l’ordre de 1 %. Rien ne l’oblige à aligner exactement sa grille de 32 × 32 cases sur celle de 16 × 16. Une fois l’image recalée, la ressemblance augmente :</p>
+<p>La différence est nette, et concentrée sur les contours. Une partie vient d’un effet discret : le grand modèle redessine l’image <strong>un peu décalée</strong>. Sur nos quatre essais, il la descend de 1 à 3,5 pixels à l’échelle de l’original, et change sa taille d’environ 1 %. Rien ne l’oblige à aligner exactement sa grille de 32 × 32 cases sur celle de 16 × 16. Une fois l’image recalée, la ressemblance augmente :</p>
 <div class="defile"><table><tr><th>Comparée à l’original</th><th>Telle quelle</th><th>Après recalage</th></tr>
 <tr><td>Version HD, en montrant l’image (4 essais)</td><td>0,69 à 0,82</td><td>0,86 à 0,88</td></tr>
-<tr><td>Phrase seule (2 essais de la figure 12)</td><td>0,18 et 0,21</td><td>0,37</td></tr>
+<tr><td>Phrase seule (2 essais de la figure 12)</td><td>0,18 et 0,21</td><td>aucun recalage trouvé</td></tr>
 </table></div>
 <p>La ressemblance est ici un coefficient de corrélation entre les deux images en gris : 1 pour des images identiques, à un réglage de contraste et de luminosité près, et 0 pour des images sans rapport.</p>
+<p>L’application fait donc ce recalage après chaque rendu HD. Elle cherche le décalage et l’étirement qui superposent le mieux les deux images, d’abord très floues, puis de plus en plus nettes, pour ne pas se laisser tromper par les détails inventés. Le calcul prend environ 50 millisecondes. Les figures 10 à 14 montrent le résultat brut du grand modèle, avant cette correction.</p>
 <h3>Au-delà de 512 pixels</h3>
 <p>Pour aller plus loin, on recommence avec le résultat : 256 vers 512, puis 1 024, puis 1 536 pixels. Chaque étape n’a qu’un facteur 2 ou 1,5 à combler, et dispose d’une référence plus riche que la précédente. En contrepartie, elle prend pour acquis les détails inventés par l’étape d’avant.</p>
 
@@ -193,7 +194,7 @@ poids du masque : 1 / 0,6⁴ =  7,7     part :  7,7 / (39,1 + 7,7) = 16 %</co
   <li>Placez deux idées l’une derrière l’autre, puis tournez la vue. Que devient la distance qui les sépare à l’écran, et l’image change-t-elle ?</li>
   <li>Demandez la version HD d’un mélange au moment précis où il bascule. Le grand modèle conserve-t-il l’ambiguïté, ou tranche-t-il ?</li>
 </ol>
-<p>Dans le code, la formule des parts est dans <code>page/js/espace.js</code>, le mélange des entrées dans <code>latent/peintre.py</code>, le rendu HD dans <code>latent/affineur_mlx.py</code> et le rythme des vidéos dans <code>latent/film.py</code>. Les images de cette page sont produites par <code>outils/explications.py</code>.</p>
+<p>Dans le code, la formule des parts est dans <code>page/js/espace.js</code>, le mélange des entrées dans <code>latent/peintre.py</code>, le rendu HD dans <code>latent/affineur_mlx.py</code>, son recalage dans <code>latent/recalage.py</code>, et le rythme des vidéos dans <code>latent/film.py</code>. Les images de cette page sont produites par <code>outils/explications.py</code>.</p>
 </article></div>
 </body>
 </html>

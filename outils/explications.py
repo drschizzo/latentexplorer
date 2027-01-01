@@ -4,7 +4,6 @@
     .venv-hd/bin/python outils/explications.py hd      modèle HD, à lancer ensuite : il part d'une image du premier
     .venv/bin/python outils/explications.py mesures    compare les images HD à l'original
 """
-import json
 import math
 import sys
 from pathlib import Path
@@ -160,6 +159,7 @@ def hd():
 
 def mesures():
     """Ce que le modèle HD garde et ce qu'il invente. Il déplace aussi un peu l'image : on cherche de combien."""
+    from latent.recalage import decalage, deplace
     petite = Image.open(SORTIE / "hybride-256.png").convert("RGB")
     planche_ = Image.open(SORTIE / "hd-graines.jpg")
     graines = [planche_.crop((k * 512, 0, k * 512 + 512, 512)) for k in range(4)]
@@ -168,34 +168,22 @@ def mesures():
     reduit = lambda i: i.resize((256, 256), Image.BOX)  # noqa: E731
     accord = lambda i: float(np.corrcoef(bord(i), bord(petite))[0, 1])  # noqa: E731
 
-    def bouge(i, sx, sy, dx, dy):
-        return i.transform((256, 256), Image.AFFINE, (sx, 0, 128 - 128 * sx + dx, 0, sy, 128 - 128 * sy + dy), Image.BICUBIC)
-
     def recale(i):
-        p, pas, mieux = [1, 1, 0, 0], [0.02, 0.02, 4, 4], accord(i)
-        while pas[2] > 0.1:
-            trouve = False
-            for axe in range(4):
-                for sens in (-1, 1):
-                    q = list(p)
-                    q[axe] += sens * pas[axe]
-                    if (v := accord(bouge(i, *q))) > mieux:
-                        mieux, p, trouve = v, q, True
-            if not trouve:
-                pas = [x / 2 for x in pas]
-        return mieux, p
+        """L'image remise en place, et le déplacement en pixels (décalage et étirement en x, puis en y)."""
+        p = decalage(i, petite)
+        return deplace(reduit(i), p), (p * 256).round(1).tolist()
 
     un = reduit(graines[0])
     un.save(SORTIE / "hd-reduite.png")
-    for nom, i in (("hd-ecart.png", un), ("hd-ecart-recale.png", bouge(un, *recale(un)[1]))):
+    for nom, i in (("hd-ecart.png", un), ("hd-ecart-recale.png", recale(graines[0])[0])):
         d = np.abs(np.asarray(i, float) - np.asarray(petite, float)).mean(2)
         Image.fromarray((d * 2).clip(0, 255).astype(np.uint8)).save(SORTIE / nom)
     dispersion = np.array([np.asarray(g, float) for g in graines]).std(0).mean(2)
     Image.fromarray((dispersion * 4).clip(0, 255).astype(np.uint8)).save(SORTIE / "hd-dispersion.jpg", quality=88)
-    print(json.dumps({
-        "avec l'image": [[round(accord(i), 2), round(recale(i)[0], 2), [round(float(x), 3) for x in recale(i)[1]]] for i in map(reduit, graines)],
-        "sans l'image": [[round(accord(i), 2), round(recale(i)[0], 2)] for i in (reduit(sans.crop((k * 384, 0, k * 384 + 384, 384))) for k in (0, 1))],
-    }, ensure_ascii=False))
+    for nom, images in (("avec l'image", graines), ("sans l'image", [sans.crop((k * 384, 0, k * 384 + 384, 384)) for k in (0, 1)])):
+        for i in images:
+            droite, p = recale(i)
+            print(f"{nom} : {accord(reduit(i)):.2f}, puis {accord(droite):.2f} après recalage de {p}")
 
 
 {"hd": hd, "mesures": mesures}.get("".join(sys.argv[1:]), petit)()

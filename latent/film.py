@@ -148,7 +148,9 @@ class Film:
             chemin = self.dossier / f"trajet-{time.strftime('%Y-%m-%d-%Hh%Mm%S')}-{cote}{'-hd' if hd else ''}.mp4"
             encodeur = await asyncio.create_subprocess_exec(
                 self.ffmpeg, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{cote}x{cote}", "-r", str(ips),
-                "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-crf", "16", "-preset", "medium",
+                "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-crf", "17", "-preset", "medium",
+                # Les réglages ordinaires font palpiter l'image, surtout à chaque image complète : on les espace de dix secondes.
+                "-tune", "grain", "-bf", "0", "-g", str(10 * ips),
                 "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                 "-movflags", "+faststart", str(chemin), stdin=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
             )

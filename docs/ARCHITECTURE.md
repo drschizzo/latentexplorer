@@ -21,6 +21,7 @@ une façon de se déplacer ne touche donc pas le serveur ; changer de modèle ne
 | `session.py` | Une page connectée : reçoit les demandes, choisit l'ordre, répond. |
 | `affineur.py` | Lance le processus HD et lui parle. |
 | `affineur_mlx.py` | Le processus HD. N'importe rien du reste : il tourne dans un autre environnement. |
+| `recalage.py` | Superpose l'image HD à l'original, que le grand modèle décale un peu. |
 | `film.py` | L'export d'un trajet en vidéo, par ffmpeg. Un seul à la fois ; il continue si la page se recharge. |
 | `application.py` | Les adresses : la page, `/donnees`, `/films`, `/ws`. N'accepte que les connexions venant de notre page. |
 

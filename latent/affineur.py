@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from .chemins import AFFINEUR, PYTHON_HD
+from .recalage import recale
 
 PROGRAMME = Path(__file__).with_name("affineur_mlx.py")
 # Les mêmes que dans affineur_mlx.py, qui ne peut rien importer d'ici.
@@ -21,7 +22,7 @@ class Affineur:
         self.disponible = PYTHON_HD.exists() and AFFINEUR.is_dir()
 
     async def rend(self, pixels: bytes, source: int, cote: int, avance: Callable[[float], Awaitable]) -> bytes:
-        """De `source` à `cote` pixels de côté, en RGBA. OSError, avec la raison, si le calcul échoue ; l'annuler l'interrompt."""
+        """De `source` à `cote` pixels de côté, en RGBA, superposé à l'original. OSError, avec la raison, si le calcul échoue ; l'annuler l'interrompt."""
         async with self.verrou:
             if self.lecture:  # une demande annulée reçoit quand même sa réponse : la lire avant la nôtre
                 await asyncio.wait([self.lecture])
@@ -34,10 +35,11 @@ class Affineur:
             p.stdin.write(DEMANDE.pack(b"G", numero, source, cote) + pixels)
             self.lecture = asyncio.ensure_future(self.lit(p, numero, avance))
             try:
-                return await asyncio.shield(self.lecture)
+                image = await asyncio.shield(self.lecture)
             except asyncio.CancelledError:
                 p.stdin.write(DEMANDE.pack(b"X", numero, 0, 0))
                 raise
+        return await asyncio.to_thread(recale, image, cote, pixels, source)
 
     @staticmethod
     async def lit(p: asyncio.subprocess.Process, numero: int, avance: Callable[[float], Awaitable]) -> bytes:

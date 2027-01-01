@@ -34,8 +34,10 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 
 - **On montre l'image à FLUX.2 klein et on lui demande de la restaurer**, sans le prompt. Partir de l'image bruitée avec le
   prompt changeait la personne et défaisait les hybrides.
-- **L'image HD est un peu décalée** : 1 à 3,5 pixels à l'échelle de 256, et environ 1 % de taille, selon quatre graines. La
-  corrélation avec l'original passe de 0,69–0,82 à 0,86–0,88 une fois recalée. Non corrigé pour l'instant.
+- **L'image HD est recalée sur l'original** (`latent/recalage.py`, 50 ms). Le grand modèle la descend d'environ 3,7 pixels à
+  l'échelle de 256 et change sa taille d'environ 1 %. Sur les 53 clés d'un trajet réel, la corrélation avec l'original passe
+  de 0,82 à 0,91 (médianes) et aucune ne baisse ; le décalage local, de 2,5 à 0,7 pixel. Ce reste n'est pas uniforme : il
+  faudrait déformer l'image par endroits.
 - **512, puis 1024, puis 1536, chacun à partir du précédent** : 5 s, 22 s, 67 s, 4 à 6 Go de mémoire.
 - **Pas de 2048.** D'un seul tenant : arrêté après plus de 4 minutes, GPU saturé. En neuf morceaux fondus : 3 min 30, cils
   dédoublés et visage délavé.
@@ -56,6 +58,9 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   plus vite par endroits. On dessine donc d'abord une image sur trois pour mesurer, puis on filme à vitesse de changement
   constante entre deux points de passage, dont les heures ne bougent pas. Sur un trajet réel, le pire écart entre deux
   images passe de 5,0 à 2,7 sur 255, et de 8,3 à 4,2 en HD.
+- **Encodage `-tune grain -bf 0`, une image complète toutes les 10 s.** Avant compression, le mouvement est régulier (chaque
+  écart vaut 0,89 à 1,13 fois ses voisins, hors 1 % des images de chaque côté) ; avec les réglages ordinaires, 0,49 à 1,65,
+  et un à-coup toutes les 250 images. Maintenant 0,82 à 1,15, pour un fichier plus lourd d'un tiers.
 - **Pas de 1536 en vidéo** : environ 95 s par clé, soit près d'une demi-heure pour trois secondes.
 
 ## La vitesse
