@@ -124,11 +124,9 @@ class Session:
 
             try:
                 pixels = await self.affineur.rend(rendus[max(rendus)], max(rendus), taille, avance)
-            except (OSError, asyncio.IncompleteReadError):
+            except OSError as erreur:
                 traceback.print_exc()
-                pixels = b""
-            if not pixels:
-                await self.ws.send_json({"hd_rate": numero})
+                await self.ws.send_json({"hd_rate": numero, "raison": str(erreur)})
                 return
             rendus[taille] = pixels
             await self.ws.send_bytes(ENTETE.pack(HD, numero, taille, (time.perf_counter() - debut) * 1e3) + pixels)

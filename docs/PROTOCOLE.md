@@ -30,7 +30,7 @@ En JSON :
 | `{pret, hd, film}` | Le modèle est chargé ; `pret` nomme le moteur, `hd` les tailles possibles (vide sans rendu HD), `film` si ffmpeg est là. |
 | `{film:{etat, …}}` | L'export : `cours` (`part` de 0 à 1, `reste` en secondes ou nul), `fini` (`nom`, servi sous `/films/`, et `poids` en octets), `arrete`, `rate` (`raison`). Envoyé aussi à une page qui arrive. |
 | `{avance:id, cote, part}` | Avancement du rendu, de 0 à 1. |
-| `{hd_rate:id}` | Le rendu HD a échoué. |
+| `{hd_rate:id, raison}` | Le rendu HD a échoué. |
 | `{erreur}` | À afficher tel quel. |
 
 En binaire : un en-tête de 16 octets, petit-boutiste (`<IIIf`), puis les pixels RGBA d'une image carrée.
@@ -46,4 +46,5 @@ En binaire : un en-tête de 16 octets, petit-boutiste (`<IIIf`), puis les pixels
 
 Par l'entrée et la sortie standard. Demande `<cIII` : `G` (dessine, suivi des pixels RGBA) ou `X` (annule), numéro, côté de
 la source, côté voulu. Réponse `<cII` : `P`, numéro, millièmes faits ; ou `R`, numéro, taille, puis les pixels (taille 0 :
-annulé ou raté). Chaque `G` reçoit exactement un `R`.
+annulé) ; ou `E`, numéro, taille, puis la raison de l'échec. Chaque `G` reçoit exactement un `R` ou un `E`, même annulé :
+il faut le lire avant la réponse suivante.

@@ -35,7 +35,7 @@ function interrompt() { if (but) envoie({genre:'stop'}); finit(); bilan(); }
 quand('message', m => {
   if (!but) return;
   if (m.avance === id) { if (cours.cote !== m.cote) cours = {cote:m.cote, debut:performance.now()}; cours.part = m.part; avance(); }
-  if (m.hd_rate === id) { finit(); bilan('Rendu impossible, le détail est dans le terminal'); }
+  if (m.hd_rate === id) { finit(); bilan(`Rendu impossible : ${m.raison}`); }
 });
 quand('perdu', () => { if (but) { finit(); bilan('Le serveur s’est arrêté pendant le rendu'); } });
 quand(HD, ({id:recu, n, ms, pixels}) => {

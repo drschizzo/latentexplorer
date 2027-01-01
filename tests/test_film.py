@@ -112,6 +112,18 @@ class TestFilm(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait([self.film.tache])
         self.assertEqual((self.recus[-1]["etat"], list(self.dossier.iterdir())), ("arrete", []))
 
+    async def test_la_raison_de_ffmpeg_remonte(self):
+        self.film.dossier = self.dossier / "x"
+        self.film.dossier.mkdir()
+        self.film.dossier.chmod(0o500)
+        erreurs, sys.stderr = sys.stderr, open("/dev/null", "w")
+        self.film.lance(self.demande([[1 - k / 99, k / 99] for k in range(100)]))
+        await self.film.tache
+        sys.stderr.close()
+        sys.stderr = erreurs
+        self.assertEqual(self.recus[-1]["etat"], "rate")
+        self.assertIn("Permission denied", self.recus[-1]["raison"])
+
     async def test_reglages_refuses(self):
         erreurs, sys.stderr = sys.stderr, open("/dev/null", "w")
         self.film.lance(self.demande([[1, 0]], cote=333))

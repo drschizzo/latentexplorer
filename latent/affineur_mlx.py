@@ -4,7 +4,8 @@ On lui montre l'image et on lui demande de la restaurer, sans dire ce qu'elle re
 et les hybrides. Partir de l'image bruitée avec le prompt, l'autre méthode, change la personne.
 
 Entrée : (genre, numéro, côté de la source, côté voulu), suivis de pixels RGBA pour 'G'. 'X' annule.
-Sortie : ('P', numéro, avancement en millièmes), puis ('R', numéro, taille) et les pixels RGBA.
+Sortie : ('P', numéro, avancement en millièmes), puis ('R', numéro, taille) et les pixels RGBA, ou ('E', numéro, taille) et
+la raison de l'échec.
 
 Mesures (M1 Max) : 512 en 5 s, 1024 en 22 s, 1536 en 67 s. En 2048 d'un seul tenant, plus de 4 minutes ; par morceaux
 raccordés, les détails se dédoublent.
@@ -95,8 +96,11 @@ def main() -> None:
                     donnees = image.convert("RGBA").tobytes()
             except Annule:
                 pass
-            except Exception:
+            except Exception as erreur:
                 traceback.print_exc()
+                raison = (str(erreur) or type(erreur).__name__).encode()
+                envoie(b"E", veilleur.en_cours, len(raison), raison)
+                continue
             envoie(b"R", veilleur.en_cours, len(donnees), donnees)
 
 

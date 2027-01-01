@@ -17,11 +17,14 @@ DEMANDE, REPONSE = struct.Struct("<cIII"), struct.Struct("<cII")
 class Affineur:
     def __init__(self):
         self.processus, self.verrou, self.numero = None, asyncio.Lock(), 0
+        self.lecture: asyncio.Future | None = None  # la réponse attendue, même si celui qui l'a demandée est parti
         self.disponible = PYTHON_HD.exists() and AFFINEUR.is_dir()
 
     async def rend(self, pixels: bytes, source: int, cote: int, avance: Callable[[float], Awaitable]) -> bytes:
-        """De `source` à `cote` pixels de côté, en RGBA. Rien si le calcul a échoué ; l'annuler l'interrompt."""
+        """De `source` à `cote` pixels de côté, en RGBA. OSError, avec la raison, si le calcul échoue ; l'annuler l'interrompt."""
         async with self.verrou:
+            if self.lecture:  # une demande annulée reçoit quand même sa réponse : la lire avant la nôtre
+                await asyncio.wait([self.lecture])
             if self.processus is None or self.processus.returncode is not None:
                 self.processus = await asyncio.create_subprocess_exec(
                     PYTHON_HD, PROGRAMME, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE
@@ -29,23 +32,31 @@ class Affineur:
             self.numero += 1
             numero, p = self.numero, self.processus
             p.stdin.write(DEMANDE.pack(b"G", numero, source, cote) + pixels)
-            reponse = asyncio.ensure_future(self.lit(p, avance))
+            self.lecture = asyncio.ensure_future(self.lit(p, numero, avance))
             try:
-                return await asyncio.shield(reponse)
+                return await asyncio.shield(self.lecture)
             except asyncio.CancelledError:
                 p.stdin.write(DEMANDE.pack(b"X", numero, 0, 0))
-                with contextlib.suppress(Exception):
-                    await reponse  # sinon la prochaine demande lirait cette réponse-ci
                 raise
 
     @staticmethod
-    async def lit(p: asyncio.subprocess.Process, avance: Callable[[float], Awaitable]) -> bytes:
-        while True:
-            genre, _, n = REPONSE.unpack(await p.stdout.readexactly(REPONSE.size))
-            if genre == b"R":
-                return await p.stdout.readexactly(n)
-            with contextlib.suppress(Exception):  # la page peut être partie
-                await avance(n / 1000)
+    async def lit(p: asyncio.subprocess.Process, numero: int, avance: Callable[[float], Awaitable]) -> bytes:
+        try:
+            while True:
+                genre, recu, n = REPONSE.unpack(await p.stdout.readexactly(REPONSE.size))
+                if genre == b"P":
+                    with contextlib.suppress(Exception):  # la page peut être partie
+                        await avance(n / 1000)
+                    continue
+                donnees = await p.stdout.readexactly(n)
+                if recu != numero:
+                    continue
+                if genre == b"E":
+                    raise OSError(donnees.decode())
+                return donnees
+        except asyncio.IncompleteReadError:
+            await p.wait()  # pour que la prochaine demande le relance
+            raise OSError("le processus de rendu HD s'est arrêté") from None
 
     def arrete(self) -> None:
         if self.processus and self.processus.returncode is None:

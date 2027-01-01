@@ -48,7 +48,7 @@ quand(HD, ({id, n, ms, pixels}) => {
 });
 quand('message', m => {
   if (m.erreur) { enVol = false; dit(m.erreur); }
-  if (m.hd_rate === numero) bilan('rendu HD impossible, détail dans le terminal');
+  if (m.hd_rate === numero) bilan(`rendu HD impossible : ${m.raison}`);
 });
 ecoute('lecture', () => { if (!passager.lecture) prevoitHD(); });
 function boutonHD() { $('#hd').hidden = !infos.hd.length; $('#hd').setAttribute('aria-pressed', e.hd); }

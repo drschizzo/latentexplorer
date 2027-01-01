@@ -127,16 +127,18 @@ class Film:
                 self.ffmpeg, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{cote}x{cote}", "-r", str(ips),
                 "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-crf", "16", "-preset", "medium",
                 "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                "-movflags", "+faststart", str(chemin), stdin=asyncio.subprocess.PIPE,
+                "-movflags", "+faststart", str(chemin), stdin=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
             )
             with contextlib.suppress(OSError):  # un Mac en veille arrêterait tout
                 await asyncio.create_subprocess_exec("caffeinate", "-i", "-w", str(encodeur.pid))
-            async for image in self.images(m, hd):
-                encodeur.stdin.write(image)
-                await encodeur.stdin.drain()
+            with contextlib.suppress(BrokenPipeError, ConnectionResetError):  # ffmpeg est mort : il dit pourquoi ci-dessous
+                async for image in self.images(m, hd):
+                    encodeur.stdin.write(image)
+                    await encodeur.stdin.drain()
             encodeur.stdin.close()
+            plaintes = await encodeur.stderr.read()
             if await encodeur.wait():
-                raise OSError("ffmpeg a échoué, le détail est dans le terminal")
+                raise OSError(f"ffmpeg a échoué ({plaintes.decode(errors='replace').strip()[-200:]})")
             await self.annonce(etat="fini", nom=chemin.name, poids=chemin.stat().st_size)
         except (Exception, asyncio.CancelledError) as erreur:
             if encodeur and encodeur.returncode is None:
@@ -176,8 +178,6 @@ class Film:
             pixels, source = np.dstack([image, np.full(image.shape[:2], 255, np.uint8)]).tobytes(), 256
             for taille in [t for t in COTES if 256 < t <= cote]:
                 pixels, source = await self.affineur.rend(pixels, source, taille, self.muet), taille
-                if not pixels:
-                    raise OSError("le rendu HD a échoué, le détail est dans le terminal")
             temps["cle"] += time.monotonic() - depart
             faites["cle"] += 1
             return await asyncio.to_thread(sans_teinte, tableau(pixels, cote) - agrandit(image, cote))
