@@ -1,0 +1,48 @@
+// La planche : d'autres versions de l'idée choisie. Elle ne change que si on choisit une autre idée, pas quand on se déplace.
+import { borne, ecart } from './espace.js';
+import { annonce, e, ecoute, nom, passager, sceneVersion } from './etat.js';
+import { glisse } from './curseur.js';
+import { proche } from './image.js';
+import { montre, surVignette, veut } from './vignettes.js';
+
+const $ = s => document.querySelector(s), planche = $('#planche');
+let colonnes = 0;
+
+function graines() {
+  const i = passager.choisie, g = [i.garde];
+  for (let s = i.debut; g.length < 2*colonnes; s++) if (s !== i.garde) g.push(s);
+  return g;
+}
+function rafraichit() {
+  if (e.onglet !== 'versions' || !colonnes) return veut('versions', []);
+  if (!e.idees.includes(passager.choisie)) passager.choisie = proche();
+  const i = passager.choisie, g = graines();
+  planche.style.setProperty('--colonnes', colonnes);
+  while (planche.children.length > g.length) planche.lastChild.remove();
+  while (planche.children.length < g.length) {
+    const b = document.createElement('button'), v = document.createElement('span'); v.className = 'vignette'; b.append(v); planche.append(b);
+    b.onclick = () => {
+      const choisie = passager.choisie; choisie.graine = +b.dataset.g; annonce('monde');
+      if (ecart(choisie, e) > .2) glisse(choisie); // sinon le choix ne se verrait pas
+    };
+  }
+  g.forEach((s,k) => { const b = planche.children[k]; b.dataset.g = s; b.setAttribute('aria-label', `Version ${s}`); b.setAttribute('aria-pressed', s === i.graine); });
+  $('#sujet').textContent = nom(i);
+  veut('versions', i.texte.trim() ? g.map(s => sceneVersion(i, s)) : []); illustre();
+}
+function illustre() { if (e.onglet === 'versions' && passager.choisie) [...planche.children].forEach(b => montre(b.firstChild, sceneVersion(passager.choisie, +b.dataset.g))); }
+
+$('#autres').onclick = () => { const i = passager.choisie; i.debut = Math.max(...graines()) + 1; i.garde = i.graine; annonce('choix'); };
+surVignette(illustre); ecoute('monde idees choix onglet', rafraichit);
+new ResizeObserver(() => { const c = borne(Math.floor(planche.clientWidth/92), 3, 16); if (planche.clientWidth && c !== colonnes) { colonnes = c; rafraichit(); } }).observe(planche);
+
+// Les deux onglets du bas.
+const onglets = [...document.querySelectorAll('[role=tab]')];
+function montreOnglet() {
+  onglets.forEach(o => { const actif = o.dataset.onglet === e.onglet; o.setAttribute('aria-selected', actif); o.tabIndex = actif ? 0 : -1; $('#'+o.getAttribute('aria-controls')).hidden = !actif; });
+}
+onglets.forEach((o,k) => {
+  o.onclick = () => { e.onglet = o.dataset.onglet; annonce('onglet'); };
+  o.onkeydown = ev => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const a = onglets[(k+1)%onglets.length]; a.click(); a.focus(); } };
+});
+ecoute('onglet', montreOnglet); montreOnglet();

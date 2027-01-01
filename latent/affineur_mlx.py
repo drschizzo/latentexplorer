@@ -1,9 +1,13 @@
-"""Rendu HD : redessine une image 256x256 en 512x512 avec FLUX.2 klein. Lancé par affineur.py, dans son propre environnement.
+"""Rendu HD : redessine une image en plus grand avec FLUX.2 klein. Lancé par affineur.py, dans son propre environnement.
 
 On lui montre l'image et on lui demande de la restaurer, sans dire ce qu'elle représente : il garde la personne, la pose
 et les hybrides. Partir de l'image bruitée avec le prompt, l'autre méthode, change la personne.
 
-Entrée : des messages (genre, numéro), suivis de pixels RGBA pour 'G'. 'X' annule. Sortie : (numéro, taille), puis RGBA.
+Entrée : (genre, numéro, côté de la source, côté voulu), suivis de pixels RGBA pour 'G'. 'X' annule.
+Sortie : ('P', numéro, avancement en millièmes), puis ('R', numéro, taille) et les pixels RGBA.
+
+Mesures (M1 Max) : 512 en 5 s, 1024 en 22 s, 1536 en 67 s. En 2048 d'un seul tenant, plus de 4 minutes ; par morceaux
+raccordés, les détails se dédoublent.
 """
 
 import os
@@ -24,24 +28,33 @@ import mlx.core as mx
 from mflux.models.flux2.variants.edit.flux2_klein_edit import Flux2KleinEdit
 from PIL import Image
 
-COTE, ETAPES = 512, 2
+ETAPES = 2
 CONSIGNE = (
     "Restore this low-resolution image into a sharp, highly detailed version. "
     "Keep the same subject, face, pose, colors, lighting and composition."
 )
-MESSAGE, REPONSE = struct.Struct("<cI"), struct.Struct("<II")
+DEMANDE, REPONSE = struct.Struct("<cIII"), struct.Struct("<cII")  # les mêmes que dans affineur.py
 
 
 class Annule(Exception):
     pass
 
 
+def envoie(genre: bytes, numero: int, n: int, donnees: bytes = b"") -> None:
+    sortie.write(REPONSE.pack(genre, numero, n) + donnees)
+    sortie.flush()
+
+
 class Veilleur:
-    en_cours = annule = 0
+    """mflux l'appelle après chaque étape : c'est là qu'on annonce l'avancement et qu'on peut s'arrêter."""
+
+    en_cours = annule = faites = 0
 
     def call_in_loop(self, **_):
         if self.annule >= self.en_cours:
             raise Annule
+        self.faites += 1
+        envoie(b"P", self.en_cours, 1000 * self.faites // (ETAPES + 1))
 
 
 def main() -> None:
@@ -57,25 +70,26 @@ def main() -> None:
 
     def ecoute() -> None:
         entree = sys.stdin.buffer
-        while len(tete := entree.read(MESSAGE.size)) == MESSAGE.size:
-            genre, numero = MESSAGE.unpack(tete)
+        while len(tete := entree.read(DEMANDE.size)) == DEMANDE.size:
+            genre, numero, source, cote = DEMANDE.unpack(tete)
             if genre == b"X":
                 veilleur.annule = max(veilleur.annule, numero)
             else:
-                travaux.put((numero, entree.read(256 * 256 * 4)))
+                travaux.put((numero, source, cote, entree.read(source * source * 4)))
         os._exit(0)  # le serveur est parti
 
     threading.Thread(target=ecoute, daemon=True).start()
     with tempfile.TemporaryDirectory() as dossier:
         chemin = Path(dossier) / "source.png"
         while True:
-            veilleur.en_cours, pixels = travaux.get()
+            veilleur.en_cours, source, cote, pixels = travaux.get()
+            veilleur.faites = 0
             donnees = b""
             try:
                 if veilleur.annule < veilleur.en_cours:
-                    Image.frombytes("RGBA", (256, 256), pixels).convert("RGB").save(chemin)
+                    Image.frombytes("RGBA", (source, source), pixels).convert("RGB").save(chemin)
                     image = modele.generate_image(
-                        seed=1, prompt=CONSIGNE, num_inference_steps=ETAPES, height=COTE, width=COTE, guidance=1.0,
+                        seed=1, prompt=CONSIGNE, num_inference_steps=ETAPES, height=cote, width=cote, guidance=1.0,
                         image_paths=[chemin],
                     ).image
                     donnees = image.convert("RGBA").tobytes()
@@ -83,8 +97,7 @@ def main() -> None:
                 pass
             except Exception:
                 traceback.print_exc()
-            sortie.write(REPONSE.pack(veilleur.en_cours, len(donnees)) + donnees)
-            sortie.flush()
+            envoie(b"R", veilleur.en_cours, len(donnees), donnees)
 
 
 if __name__ == "__main__":

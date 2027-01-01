@@ -1,0 +1,10 @@
+// Point d'entrée : chaque module s'occupe d'un morceau de la page. Carte des modules : docs/ARCHITECTURE.md.
+import './carte.js';
+import './versions.js';
+import './idees.js';
+import './bibliotheque.js';
+import { annonce } from './etat.js';
+import { connecte } from './serveur.js';
+
+annonce('idees', 'trajet');
+connecte();

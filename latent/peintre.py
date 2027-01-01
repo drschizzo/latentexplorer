@@ -13,7 +13,6 @@ from tiny_image_gen.model import TextKV
 from tiny_image_gen.sample import Generator
 
 INDIVIDU = 0.7  # ce que « variété » = 1 ajoute au texte encodé, en écarts-types
-PENTE = 4.0  # plus c'est haut, plus chaque idée garde un territoire net autour d'elle ; page.html a la même
 
 
 def hasard(graine: int, *forme: int) -> torch.Tensor:
@@ -40,12 +39,6 @@ def bruit(graine: int, u: float, v: float, force: float) -> torch.Tensor:
     return z + force * torch.einsum("i,ichw->chw", poids, d)[None]
 
 
-def poids(idees: list[dict], point: list[float]) -> list[float]:
-    w = [(sum((i[a] - p) ** 2 for a, p in zip("xyz", point)) + 1e-5) ** (-PENTE / 2) for i in idees]
-    total = sum(w)
-    return [p / total for p in w]
-
-
 class Peintre:
     """Le modèle, et ce qu'il faut pour lui faire dessiner un mélange d'idées. Un seul fil doit l'utiliser."""
 
@@ -55,7 +48,9 @@ class Peintre:
         self.ids: dict[str, list[int]] = {}
         self.ecarts: dict[int, tuple] = {}
         self.echelles: dict[tuple[str, int], tuple[float, float]] = {}
-        self.dessine({"idees": [{"texte": "", "x": 0, "y": 0, "z": 0, "graine": 0, "u": 0, "v": 0}], "variete": 1, "derive": 0}, [0, 0, 0])
+        self.moteur = "Neural Engine" if isinstance(self.g.model, Engine) else "GPU"
+        # Une première image, pour que l'utilisateur n'attende pas les préparatifs du modèle.
+        self.dessine({"idees": [{"texte": "", "graine": 0, "u": 0, "v": 0, "poids": 1}], "variete": 1, "derive": 0})
 
     def jetons(self, texte: str) -> list[int]:
         if texte not in self.ids:
@@ -87,16 +82,15 @@ class Peintre:
         n = modele.k.shape[3]
         return tuple(x[..., :n, :] for x in self.ecarts[graine])
 
-    def melange(self, e: dict, point: list[float]) -> tuple[TextKV, torch.Tensor]:
+    def melange(self, e: dict) -> tuple[TextKV, torch.Tensor]:
         idees = e["idees"]
         # Même longueur pour tous les textes, pour que leur encodage ne change pas quand on en mélange d'autres.
         plus_long = max(len(self.jetons(i["texte"])) for i in idees)
         longueur = next(n for n in self.g.lengths if n >= plus_long)
-        garde = [(w, i) for w, i in zip(poids(idees, point), idees) if w > 0.004]
-        total = sum(w for w, _ in garde)
+        total = sum(i["poids"] for i in idees)
         z, rms, textes = 0, 0.0, []
-        for w, i in garde:
-            w, graine, cle = w / total, int(i["graine"]), (i["texte"], longueur)
+        for i in idees:
+            w, graine, cle = i["poids"] / total, int(i["graine"]), (i["texte"], longueur)
             texte = self.encode(*cle)
             if cle not in self.echelles:
                 self.echelles[cle] = (texte.k.float().std().item(), texte.v.float().std().item())
@@ -135,9 +129,10 @@ class Peintre:
         return TextKV(k, v, torch.ones(1, longueur, dtype=torch.bool))
 
     @torch.no_grad()
-    def dessine(self, e: dict, point: list[float], taille: int = 256) -> tuple[bytes, float]:
+    def dessine(self, e: dict, taille: int = 256) -> tuple[bytes, float]:
+        """Les pixels RGBA et la durée en ms. `e` : {idees: [{texte, graine, u, v, poids}], variete, derive}."""
         debut = time.perf_counter()
-        texte, z = self.melange(e, point)
+        texte, z = self.melange(e)
         latent = flow.sample(self.g.model, z.to(self.g.device, self.g.dtype), texte, levels=self.g.sampling["levels"])
         image = self.g.decode(latent).cpu()
         if taille != 256:

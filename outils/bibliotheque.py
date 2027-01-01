@@ -40,8 +40,8 @@ def main() -> None:
     planche = Image.new("RGB", (COLONNES * TAILLE, -(-len(idees) // COLONNES) * TAILLE))
     for n, i in enumerate(idees):
         # Les réglages par défaut de la page, graine 1 : la vignette montre ce qu'on obtient en cliquant.
-        e = {"idees": [{"texte": i["texte"], "x": 0, "y": 0, "z": 0, "graine": 1, "u": 0.8, "v": 0.8}], "variete": 0.4, "derive": 0.2}
-        pixels, _ = peintre.dessine(e, [0, 0, 0], TAILLE)
+        e = {"idees": [{"texte": i["texte"], "poids": 1, "graine": 1, "u": 0.8, "v": 0.8}], "variete": 0.4, "derive": 0.2}
+        pixels, _ = peintre.dessine(e, TAILLE)
         vignette = Image.frombytes("RGBA", (TAILLE, TAILLE), pixels).convert("RGB")
         planche.paste(vignette, (n % COLONNES * TAILLE, n // COLONNES * TAILLE))
     planche.save(DONNEES / "bibliotheque.jpg", quality=88)

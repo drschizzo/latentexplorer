@@ -1,0 +1,70 @@
+// node --test 'tests/*.test.mjs'
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, tourne, vers } from '../page/js/espace.js';
+import { ajoute, chemin, duree, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
+import { migre, scene, e } from '../page/js/etat.js';
+
+const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
+const idees = n => disposition(n).map(p => ({...p}));
+const P = (x, t, pause = 0) => ({x, y:0, z:0, t, pause});
+
+test('les parts somment à 1, et une idée domine chez elle', () => {
+  const l = idees(6), w = poids(l, l[2]);
+  assert.ok(Math.abs(w.reduce((a,b) => a+b) - 1) < 1e-9); assert.ok(w[2] > .99);
+});
+test('un hybride mélange surtout ses deux parents, à égalité', () => {
+  const l = idees(6);
+  for (const h of hybrides(l).filter(h => h.parents.length === 2)) {
+    const w = poids(l, h), [a,b] = h.parents.map(p => w[l.indexOf(p)]);
+    assert.ok(Math.abs(a-b) < .05); assert.ok(a+b > .5, `${a+b}`);
+  }
+});
+test('hybrides : aucun pour une idée seule, un entre deux, et toujours en nombre limité', () => {
+  assert.equal(hybrides(idees(1)).length, 0); assert.equal(hybrides(idees(2)).length, 1); assert.ok(hybrides(idees(20)).length <= 31);
+});
+test('tourner mille fois ne déforme pas l’espace', () => {
+  let m = VUE; for (let k = 0; k < 1000; k++) m = tourne(m, .1, .07);
+  const p = {x:.1, y:.2, z:.3}; proche(depuis(m, vers(m, p)), p, 1e-9);
+});
+test('une nouvelle idée se pose loin des autres', () => { const l = idees(6), p = placeLibre(l); assert.ok(Math.min(...l.map(i => ecart(i, p))) > .3); });
+
+test('le trajet passe par chaque point à l’heure dite', () => {
+  const t = {points:[P(0,0), P(.3,2,1), P(-.2,5)], boucle:false, retour:3};
+  for (const l of [undefined, idees(6)]) { const f = chemin(t, l); proche(f(0), P(0)); proche(f(2), P(.3)); proche(f(2.7), P(.3)); proche(f(3), P(.3)); proche(f(5), P(-.2)); proche(f(99), P(-.2)); }
+});
+test('une boucle revient au départ', () => {
+  const t = {points:[P(0,0), P(.3,2), {x:0,y:.3,z:0,t:4}], boucle:true, retour:3}; assert.equal(duree(t), 7); proche(chemin(t)(6.9999), P(0), 1e-3);
+});
+test('le trajet est continu, même régulier et avec des pauses', () => {
+  const l = idees(8), t = {points:propose(l, hybrides(l), () => .3), boucle:true, retour:3}; t.points[2].pause = .5;
+  const f = chemin(t, l); let a = f(0);
+  for (let s = .01; s < duree(t); s += .01) { const b = f(s); assert.ok(ecart(a, b) < .05, `saut à ${s}`); a = b; }
+});
+test('le rythme régulier étale le changement', () => {
+  const l = [{x:-.4,y:0,z:0}, {x:.4,y:0,z:0}], t = {points:[P(-.4,0), P(.4,4)], boucle:false, retour:3};
+  const pire = f => { let max = 0; for (let s = 0; s < 4; s += .05) max = Math.max(max, Math.abs(poids(l, f(s))[0] - poids(l, f(s+.05))[0])); return max; };
+  assert.ok(pire(chemin(t, l)) < pire(chemin(t))*.75);
+});
+test('régler un temps respecte les voisins, ou pousse la suite', () => {
+  let p = [P(0,0), P(1,3), P(2,6)]; regleTemps(p, 1, 50, false); assert.equal(p[1].t, 5.8); regleTemps(p, 1, -5, false); assert.equal(p[1].t, .2);
+  p = [P(0,0), P(1,3), P(2,6)]; regleTemps(p, 1, 5, true); assert.deepEqual(p.map(q => q.t), [0,5,8]); regleTemps(p, 0, 4, true); assert.equal(p[0].t, 0);
+});
+test('une pause repousse la suite, et la durée totale s’étire', () => {
+  const t = {points:[P(0,0), P(1,3), P(2,6)], boucle:false, retour:3}; reglePause(t.points, 1, 2); assert.equal(duree(t), 8); regleDuree(t, 16); assert.deepEqual(t.points.map(q => q.t), [0,6,16]);
+});
+test('ajouter : à la fin, entre deux points, puis retirer le départ', () => {
+  const p = []; ajoute(p, P(0), 0); ajoute(p, P(1), 0); assert.equal(p[1].t, 3); assert.equal(ajoute(p, P(.5), 1), 1); assert.equal(p[1].t, 1);
+  assert.equal(ajoute(p, P(.7), 1), 2); assert.equal(p[2].t, 2); retire(p, 0); assert.deepEqual(p.map(q => q.t), [0,1,2]);
+  for (let k = 0; k < 40; k++) ajoute(p, P(k/40), .5); p.forEach((q,i) => assert.ok(!i || q.t > p[i-1].t, `ordre au rang ${i}`));
+});
+test('proposer un trajet : des temps croissants, même avec peu d’idées', () => {
+  for (const n of [1,2,3,8]) { const l = idees(n), p = propose(l, hybrides(l)); assert.ok(p.length >= 1); p.forEach((q,i) => assert.equal(q.t, 3*i)); }
+});
+
+test('les cartes d’avant la 3D et d’avant les trajets se relisent', () => {
+  const s = migre({x:.5, y:.5, variete:.4, derive:.2, idees:[{texte:'a', x:.16, y:.2, graine:9}, {texte:'b', x:.8, y:.2}], avant:[{texte:'c', x:.5, y:.5}]});
+  assert.equal(s.idees[0].graine, 9); assert.equal(s.idees[0].z, 0); assert.equal(s.x, 0); assert.equal(s.avant.idees[0].texte, 'c'); assert.deepEqual(s.trajet.points, []);
+  const relu = JSON.parse(JSON.stringify(s)); assert.deepEqual(migre(structuredClone(relu)), relu);
+});
+test('une scène ne contient que les idées qui comptent', () => { assert.equal(scene(e.idees[0]).idees.length, 1); assert.ok(scene({x:0,y:0,z:0}).idees.length > 3); });
