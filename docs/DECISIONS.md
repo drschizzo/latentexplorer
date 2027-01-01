@@ -40,6 +40,11 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   aucun effet.
 - **Moins bien** : apprendre les vecteurs des mots plutôt que le texte encodé (flou) ; partir de la photo bruitée au lieu du
   bruit pur (la composition reste, les couleurs et le visage changent) ; la description seule (un autre chat).
+- **La description est proposée par LFM2.5-VL-450M, et reste modifiable** : 0,2 s, plus 4 s la première fois. La consigne la plus simple
+  (« Describe this image in one sentence ») est la plus juste ; demander un groupe de mots donne trop peu (« City building »),
+  20 mots au plus, des ambiances inventées. En 512, il voit plus de détails qu'en 256.
+- **Le texte des enseignes est retiré de la description** : il le lit mal, et le petit modèle ne sait pas écrire. Le lui interdire
+  ne marche pas.
 - **La variété est réduite à 40 % pour une photo.** À pleine force, elle la rendait méconnaissable.
 
 ## La bibliothèque

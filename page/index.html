@@ -83,8 +83,8 @@
   <div class="tete"><h2 id="t-photo">Ajouter une photo</h2><button class="b" id="photo-ferme">Fermer</button></div>
   <form class="corps" id="photo-form">
     <label class="cadre" id="photo-zone"><canvas id="photo-vue" width="256" height="256" hidden></canvas><span id="photo-invite">Choisir une photo, ou la déposer ici</span><input type="file" id="photo-fichier" accept="image/*" aria-label="Photo"></label>
-    <label>Ce qu’on y voit, en anglais<input type="text" id="photo-texte" maxlength="400" placeholder="close-up photo of a ginger tabby cat" autocomplete="off"></label>
-    <p>Une phrase courte et juste : elle aide la photo à se mélanger aux autres idées. La photo reste sur cet ordinateur.</p>
+    <label>Ce qu’on y voit, en anglais<textarea id="photo-texte" rows="3" maxlength="400" placeholder="close-up photo of a ginger tabby cat"></textarea></label>
+    <p>Une phrase courte et juste aide la photo à se mélanger aux autres idées. La photo reste sur cet ordinateur.</p>
     <p id="photo-etat" role="status"></p>
     <progress id="photo-jauge" max="1" hidden></progress>
     <div class="rang"><button class="b principal" id="photo-lance">Ajouter</button></div>

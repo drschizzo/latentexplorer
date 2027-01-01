@@ -12,7 +12,7 @@ from tiny_image_gen.engine import Engine
 from tiny_image_gen.model import TextKV
 from tiny_image_gen.sample import Generator
 
-from . import photos
+from . import descripteur, photos
 
 VARIETE_PHOTO = 0.4  # une photo supporte moins d'écart qu'un texte : au-delà, on ne la reconnaît plus
 INDIVIDU = 0.7  # ce que « variété » = 1 ajoute au texte encodé, en écarts-types
@@ -86,6 +86,9 @@ class Peintre:
                 return cle, p.texte, p.texte.k.shape[3], p
         cle = (idee["texte"], longueur)
         return cle, self.encode(*cle), len(self.jetons(idee["texte"])), None
+
+    def decrit(self, pixels: bytes) -> str:
+        return descripteur.decrit(pixels, photos.COTE, self.g.device)
 
     def apprend(self, texte: str, latent: bytes) -> photos.Apprentissage:
         return photos.Apprentissage(self.g, self.jetons(texte), latent)

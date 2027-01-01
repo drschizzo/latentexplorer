@@ -3,6 +3,7 @@
 .venv-hd/
 modele/
 affineur/
+descripteur/
 __pycache__/
 .DS_Store
 films/

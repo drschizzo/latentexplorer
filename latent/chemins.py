@@ -10,4 +10,5 @@ PHOTOS = RACINE / "photos"  # les photos ajoutées et ce qu'on en a appris, hors
 # Hors du dépôt : voir « Installer » dans README.md.
 MODELE = RACINE / "modele"
 AFFINEUR = RACINE / "affineur"
+DESCRIPTEUR = RACINE / "descripteur"
 PYTHON_HD = RACINE / ".venv-hd/bin/python"

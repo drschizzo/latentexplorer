@@ -7,7 +7,7 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from latent import photos  # noqa: E402
+from latent import descripteur, photos  # noqa: E402
 
 
 class FauxModele:
@@ -31,6 +31,22 @@ class TestRappel(unittest.TestCase):
         rend = lambda f: photos.dessine(FauxModele(), z, None, niveaux, [(f, photo)])  # noqa: E731
         torch.testing.assert_close(rend(1.0), photo)
         torch.testing.assert_close(rend(0.0), z)
+
+
+class TestDescription(unittest.TestCase):
+    def test_une_phrase_sans_preambule_ni_point(self):
+        self.assertEqual(descripteur.nettoie("The image shows a red cup. It is on a table."), "a red cup")
+        self.assertEqual(descripteur.nettoie("A cat's face with green eyes."), "a cat's face with green eyes")
+
+    def test_les_enseignes_disparaissent(self):
+        for phrase in ('A building with balconies and a black sign that says "Le Havre" on it.', "A building with balconies."):
+            self.assertEqual(descripteur.nettoie(phrase), "a building with balconies")
+        self.assertEqual(descripteur.nettoie('A sign that says "Stop" on a pole.'), "a sign on a pole")
+
+    def test_les_carreaux_suivent_les_lignes(self):
+        pixels = bytes([0, 0, 0, 255]) * (256 * 128) + bytes([255, 255, 255, 255]) * (256 * 128)
+        x = descripteur.carreaux(pixels, 256)
+        self.assertEqual((x.shape, x[0, 0].mean().item(), x[0, -1].mean().item()), ((1, 1024, 768), -1, 1))
 
 
 if __name__ == "__main__":

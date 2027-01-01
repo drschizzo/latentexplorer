@@ -119,4 +119,4 @@ a.b { color:var(--texte); background:var(--plan); border:1px solid var(--trait);
 #photo .cadre { position:relative; display:grid; place-items:center; width:256px; height:256px; margin:0 auto; border:1px dashed var(--doux); border-radius:10px; overflow:hidden; color:var(--doux); cursor:pointer; text-align:center; }
 #photo .cadre:hover { border-color:var(--texte); } #photo .cadre:focus-within { outline:2px solid var(--vif); outline-offset:2px; }
 #photo .cadre input { position:absolute; inset:0; opacity:0; cursor:pointer; font-size:0; }
-#photo input[type=text] { display:block; width:100%; margin-top:6px; font:inherit; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 10px; }
+#photo textarea { display:block; resize:none; width:100%; margin-top:6px; font:inherit; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 10px; }

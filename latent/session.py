@@ -14,7 +14,7 @@ from concurrent.futures import Executor
 
 from starlette.websockets import WebSocket
 
-from . import photos
+from . import descripteur, photos
 from .affineur import Affineur
 from .film import Film
 
@@ -35,6 +35,7 @@ class Session:
         self.rendus: tuple[int, dict[int, bytes]] = (0, {})  # la dernière image envoyée, par côté
         self.hd: asyncio.Task | None = None
         self.photo: asyncio.Task | None = None
+        self.description: asyncio.Task | None = None  # gardée ici : sans référence, une tâche peut disparaître
 
     async def suit(self) -> None:
         """Jusqu'à la déconnexion."""
@@ -66,6 +67,8 @@ class Session:
                 self.annule_hd()
                 self.annule_photo()
                 self.photo = asyncio.create_task(self.apprend(m))
+            case "decris" if descripteur.disponible():
+                self.description = asyncio.create_task(self.decrit(m))
             case "photo_stop":
                 self.annule_photo()
             case "stop":
@@ -94,7 +97,8 @@ class Session:
             await self.ws.send_json({"erreur": "Le modèle n'a pas pu être chargé. Le détail est dans le terminal."})
             return
         await self.ws.send_json({"pret": peintre.moteur, "hd": list(COTES_HD) if self.affineur.disponible else [],
-                                 "film": bool(self.film.ffmpeg), "photos": self.affineur.disponible and peintre.photos})
+                                 "film": bool(self.film.ffmpeg), "photos": self.affineur.disponible and peintre.photos,
+                                 "descriptions": descripteur.disponible()})
         self.film.auditeurs.add(self.ws.send_json)
         if self.film.nouvelles:
             await self.ws.send_json({"film": self.film.nouvelles})
@@ -146,10 +150,23 @@ class Session:
             rendus[taille] = pixels
             await self.ws.send_bytes(ENTETE.pack(HD, numero, taille, (time.perf_counter() - debut) * 1e3) + pixels)
 
-    async def apprend(self, m: dict) -> None:
-        async def dans_le_fil(f, *a):
-            return await asyncio.get_running_loop().run_in_executor(self.fil, f, *a)
+    async def dans_le_fil(self, f, *a):
+        return await asyncio.get_running_loop().run_in_executor(self.fil, f, *a)
 
+    async def decrit(self, m: dict) -> None:
+        """Propose une description. Un échec ne bloque rien : la page laisse l'écrire à la main."""
+        texte = ""
+        try:
+            pixels = base64.b64decode(m["pixels"])
+            if len(pixels) != photos.COTE**2 * 4:
+                raise ValueError("photo illisible")
+            texte = await self.dans_le_fil((await asyncio.shield(self.peintre)).decrit, pixels)
+        except Exception:
+            traceback.print_exc()
+        with contextlib.suppress(Exception):  # la page peut être partie
+            await self.ws.send_json({"description": m.get("id"), "texte": texte})
+
+    async def apprend(self, m: dict) -> None:
         try:
             texte, pixels = m["texte"].strip(), base64.b64decode(m["pixels"])
             if not texte or len(pixels) != photos.COTE**2 * 4:
@@ -160,11 +177,11 @@ class Session:
                 if not peintre.photos:
                     raise ValueError("le Neural Engine ne sait pas apprendre une photo")
                 latent = await self.affineur.encode(pixels, photos.COTE)
-                apprentissage, part = await dans_le_fil(peintre.apprend, texte, latent), 0.0
+                apprentissage, part = await self.dans_le_fil(peintre.apprend, texte, latent), 0.0
                 while part < 1:
-                    part = await dans_le_fil(apprentissage.pas)
+                    part = await self.dans_le_fil(apprentissage.pas)
                     await self.ws.send_json({"photo": {"etat": "cours", "part": part}})
-                await dans_le_fil(apprentissage.enregistre, photo, pixels)
+                await self.dans_le_fil(apprentissage.enregistre, photo, pixels)
             await self.ws.send_json({"photo": {"etat": "fini", "photo": photo, "texte": texte}})
         except Exception as erreur:
             traceback.print_exc()

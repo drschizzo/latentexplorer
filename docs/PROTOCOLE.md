@@ -21,6 +21,7 @@ WebSocket `/ws`. La page envoie du JSON ; le serveur répond en JSON pour les no
 | `{genre:"film", cote, ips, hd, variete, derive, idees, parts, images, arcs}` | Exporte un trajet : `cote` 256, 512 ou 1024, `ips` 24, 30 ou 60, `idees` sans leur `poids`, `parts` leur part image par image, `images` le nombre d'images à filmer (une boucle a une ligne de `parts` en plus : le retour au départ). `arcs`, `[début, fin, arrêt au début, arrêt à la fin]` en images : là où le serveur répartit le mouvement. Ignoré si un export est en cours. |
 | `{genre:"film_stop"}` | Interrompt l'export. |
 | `{genre:"photo", texte, pixels}` | Apprend une photo : sa description, et ses pixels RGBA en 256 × 256, en base64. Remplace l'apprentissage en cours. |
+| `{genre:"decris", id, pixels}` | Demande une description pour une photo, aux mêmes pixels. |
 | `{genre:"photo_stop"}` | L'interrompt. Quitter la page aussi. |
 
 ## Du serveur
@@ -29,9 +30,10 @@ En JSON :
 
 | Message | Sens |
 | --- | --- |
-| `{pret, hd, film, photos}` | Le modèle est chargé ; `pret` nomme le moteur, `hd` les tailles possibles (vide sans rendu HD), `film` si ffmpeg est là, `photos` si on peut en apprendre (rendu HD installé, et GPU). |
+| `{pret, hd, film, photos, descriptions}` | Le modèle est chargé ; `pret` nomme le moteur, `hd` les tailles possibles (vide sans rendu HD), `film` si ffmpeg est là, `photos` si on peut en apprendre (rendu HD installé, et GPU), `descriptions` si le modèle qui décrit est installé. |
 | `{film:{etat, …}}` | L'export : `cours` (`part` de 0 à 1, `reste` en secondes ou nul), `fini` (`nom`, servi sous `/films/`, et `poids` en octets), `arrete`, `rate` (`raison`). Envoyé aussi à une page qui arrive. |
 | `{photo:{etat, …}}` | L'apprentissage : `cours` (`part`), `fini` (`photo`, l'identifiant, et `texte`), `rate` (`raison`). |
+| `{description:id, texte}` | La description proposée, en anglais ; vide en cas d'échec. |
 | `{avance:id, cote, part}` | Avancement du rendu, de 0 à 1. |
 | `{hd_rate:id, raison}` | Le rendu HD a échoué. |
 | `{erreur}` | À afficher tel quel. |

@@ -43,6 +43,9 @@ class FauxPeintre:
         return b"x", 1.0
 
 
+    def decrit(self, pixels):
+        return "a cat"
+
     def apprend(self, texte, latent):
         return FauxApprentissage(self.vus)
 
@@ -140,6 +143,13 @@ class TestSession(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((fini["etat"], fini["texte"], len(self.p.vus)), ("fini", "a cat", 11))
             await self.envoie(self.photo(), puis=0.1)
             self.assertEqual((self.ws.sortants[-1]["photo"], len(self.p.vus)), (fini, 11))
+
+    async def test_decrire_une_photo_ou_laisser_l_ecrire(self):
+        with mock.patch.object(s.descripteur, "disponible", lambda: True), mock.patch("traceback.print_exc"):
+            await self.envoie(self.photo() | {"genre": "decris", "id": 3}, puis=0.1)
+            self.assertEqual(self.ws.sortants[-1], {"description": 3, "texte": "a cat"})
+            await self.envoie(self.photo(octets=8) | {"genre": "decris", "id": 4}, puis=0.1)
+            self.assertEqual(self.ws.sortants[-1], {"description": 4, "texte": ""})
 
     async def test_annuler_une_photo(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(s.photos, "PHOTOS", Path(d)):
