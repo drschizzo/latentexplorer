@@ -104,6 +104,8 @@ class Session:
         rendus = self.rendus[1]
         for taille in COTES_HD[: COTES_HD.index(cote) + 1]:
             if taille in rendus:
+                if taille == cote:  # la page ne l'a plus : elle a pu fermer la visionneuse
+                    await self.ws.send_bytes(ENTETE.pack(HD, numero, taille, 0.0) + rendus[taille])
                 continue
             debut = time.perf_counter()
 

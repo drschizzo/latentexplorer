@@ -88,6 +88,8 @@ class TestSession(unittest.IsolatedAsyncioTestCase):
         await self.envoie({"genre": "image", "id": 1, "nom": "i"}, {"genre": "hd", "id": 1, "cote": 512})
         await self.envoie({"genre": "hd", "id": 1, "cote": 1536})
         self.assertEqual(self.a.vus, [(256, 512), (512, 1024), (1024, 1536)])
+        await self.envoie({"genre": "hd", "id": 1, "cote": 1024}, puis=0.1)
+        self.assertEqual((len(self.a.vus), self.ws.sortants[-1]), (3, (s.HD, 1, 1024)))
 
     async def test_bouger_interrompt_la_hd(self):
         await self.envoie({"genre": "image", "id": 1, "nom": "i"}, puis=0.1)

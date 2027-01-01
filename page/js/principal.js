@@ -4,6 +4,7 @@ import './versions.js';
 import './montage.js';
 import './idees.js';
 import './bibliotheque.js';
+import './visionneuse.js';
 import { annonce } from './etat.js';
 import { connecte } from './serveur.js';
 

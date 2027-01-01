@@ -88,6 +88,12 @@ h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
 .livre[aria-pressed=true] i { box-shadow:0 0 0 3px var(--vif); }
 .livre[aria-pressed=true] span { color:var(--vif); }
 .livre div { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; border-radius:4px; overflow:hidden; } .livre div i { border-radius:0; }
+#grand { width:100vw; height:100dvh; max-width:none; max-height:none; padding:0; border:0; background:#0c0d0d; color:var(--texte); overflow:hidden; }
+#grand[open] { display:grid; grid-template-rows:auto minmax(0,1fr); }
+#taille { font-variant-numeric:tabular-nums; } #jauge { accent-color:var(--vif); width:180px; }
+#cadre { overflow:auto; display:grid; place-items:safe center; }
+#vue { display:block; cursor:zoom-in; max-width:100%; height:calc(100dvh - 62px); aspect-ratio:1; object-fit:contain; }
+#cadre.reel #vue { max-width:none; width:var(--reel); height:var(--reel); cursor:zoom-out; }
 #etat { font-size:13px; color:var(--doux); font-variant-numeric:tabular-nums; min-height:1.45em; }
 :focus-visible { outline:2px solid var(--vif); outline-offset:2px; }
 .carte:focus-visible, #image:focus-visible { outline-offset:-3px; }
