@@ -29,6 +29,8 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Un même cadrage pour les idées à mélanger entre elles.** Les vêtements de « Mode » sont presque tous décrits sur un
   mannequin, en pied, sur fond gris : leurs hybrides sont de vraies pièces, un buste d'armure sur une jupe de plumes. Deux
   cadrages différents se mélangent mal : l'escarpin et la robe de pétales donnent une fleur informe.
+  Chaussures et accessoires ont donc le leur : l'objet seul, sur fond blanc. Essayés et écartés : un sabot, méconnaissable, et
+  des lunettes, qui font apparaître un visage.
 
 ## Les trajets
 

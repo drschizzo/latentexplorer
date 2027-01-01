@@ -178,6 +178,12 @@ Chapeau extravagant | extravagant wide hat with feathers and flowers, studio pho
 Escarpin | a single red high heel shoe, empty, side view, product photo, white background
 Basket futuriste | futuristic sneaker, neon colors, side view, studio photo, white background
 Sac à main | green leather handbag with a gold clasp, product photo, white background
+Botte brodée | a single black leather cowboy boot with silver embroidery, side view, product photo, white background
+Sandale dorée | a single golden platform sandal with straps, side view, product photo, white background
+Patin à roulettes | a single white roller skate with pink wheels, side view, product photo, white background
+Chapeau fleuri | a wide straw hat covered with colorful flowers, product photo, white background
+Casque chromé | a shiny chrome motorcycle helmet, side view, product photo, white background
+Sac de perles | a small round handbag covered with white pearls, product photo, white background
 ## = Voyages
 Spirales | Galaxie spirale, Coquille d'escargot, Escalier en spirale, Spirale dorée, Ammonite, Fougère
 Sphères | Lune, Boule à facettes, Mandelbulb, Virus, Sphère de dentelle, Pissenlit
@@ -196,3 +202,4 @@ Géométrie vivante | Succulente, Alvéoles, Cube de cubes, Relief de papier, Di
 Fleurs de feu | Flamme fractale, Julia électrique, Mandelbrot doré, Explosion de poudre, Dahlia, Éclipse
 Visages impossibles | Vieux pêcheur, Golem de mousse, Visage d'eau, Visage de fleurs, Portrait cubiste, Samouraï
 Défilé | Robe de pétales, Robe armure, Robe de plumes, Kimono brodé, Robe de cour, Doudoune argentée
+De pied en cap | Escarpin, Basket futuriste, Patin à roulettes, Sac de perles, Chapeau fleuri, Casque chromé
