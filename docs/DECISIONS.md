@@ -43,6 +43,9 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   cadrages différents se mélangent mal : l'escarpin et la robe de pétales donnent une fleur informe.
   Chaussures et accessoires ont donc le leur : l'objet seul, sur fond blanc. Essayés et écartés : un sabot, méconnaissable, et
   des lunettes, qui font apparaître un visage.
+- **Chaises, bijoux, véhicules, maisons, instruments et flacons suivent la même règle**, chacun avec sa fin de texte commune.
+  Écartés : synthétiseur (envahit tous ses mélanges), trompette, cor et djembé (déformés), flacon chromé (sort en verre
+  ordinaire). Une bague ou un bracelet fait apparaître une main, sauf si le texte pose la bague sur une pierre.
 
 ## Les trajets
 

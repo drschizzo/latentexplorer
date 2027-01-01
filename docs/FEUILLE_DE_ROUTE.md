@@ -2,7 +2,7 @@
 
 ## Fait
 
-- Espace d'idées en 3D, versions, dérive, bibliothèque (172 idées, 18 voyages)
+- Espace d'idées en 3D, versions, dérive, bibliothèque (219 idées, 24 voyages)
 - HD à l'arrêt, recalée sur l'original ; très haute résolution jusqu'à 1536
 - Vignettes attachées à l'espace
 - Éditeur de trajets

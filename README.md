@@ -9,7 +9,7 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
 - **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer, cmd+Z pour annuler.
 - **Vidéo** : « Exporter en vidéo » crée un MP4 du trajet en 256, 512 ou 1024, avec ou sans détails HD. Les fichiers restent
   dans `films/`.
-- **Bibliothèque** : 172 idées et 18 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :
+- **Bibliothèque** : 219 idées et 24 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :
   `.venv/bin/python outils/bibliotheque.py`.
 - **Photo** : « Ajouter une photo » en fait une idée comme une autre, qui se mélange aux textes et aux autres photos. Il faut la
   décrire d'une phrase en anglais, puis attendre une vingtaine de secondes. Elle reste dans `photos/`, sur l'ordinateur.

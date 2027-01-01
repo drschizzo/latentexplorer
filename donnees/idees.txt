@@ -184,6 +184,59 @@ Patin à roulettes | a single white roller skate with pink wheels, side view, pr
 Chapeau fleuri | a wide straw hat covered with colorful flowers, product photo, white background
 Casque chromé | a shiny chrome motorcycle helmet, side view, product photo, white background
 Sac de perles | a small round handbag covered with white pearls, product photo, white background
+## Chaises
+Trône baroque | a baroque throne, carved gold wood, red velvet, front view, full view, product photo, white background
+Chaise en plastique | a modern chair made of smooth glossy yellow plastic, front view, full view, product photo, white background
+Fauteuil club | a brown leather club armchair, front view, full view, product photo, white background
+Chaise en bois | a simple wooden chair, curved light wood, front view, full view, product photo, white background
+Fauteuil gonflable | an inflatable armchair, transparent pink plastic, front view, full view, product photo, white background
+Fauteuil de mousse | an armchair covered with green moss and small flowers, front view, full view, product photo, white background
+Chaise chromée | a chair made of polished chrome tubes, black leather seat, front view, full view, product photo, white background
+Fauteuil en rotin | a peacock chair, woven rattan, large round back, front view, full view, product photo, white background
+## Bijoux
+Bague saphir | a single gold ring with a large blue sapphire, macro, standing upright on black stone, jewelry photo, dark grey background
+Broche scarabée | a brooch shaped like a beetle, green enamel and gold, jewelry photo, dark grey background
+Broche papillon | a brooch shaped like a butterfly, purple amethyst and silver, jewelry photo, dark grey background
+Couronne | a golden royal crown with rubies, jewelry photo, dark grey background
+Montre squelette | a luxury wristwatch, silver, visible gears, jewelry photo, dark grey background
+Collier de corail | a necklace made of red coral branches, jewelry photo, dark grey background
+Pendentif circuit | a round pendant made of a green circuit board, gold lines, jewelry photo, dark grey background
+Diadème | a diamond tiara, silver, jewelry photo, dark grey background
+## Véhicules
+Voiture années 50 | a 1950s car, turquoise and chrome, side view, full view, studio photo, grey background
+Locomotive | a black and red steam locomotive, side view, full view, studio photo, grey background
+Moto | a red motorcycle, side view, full view, studio photo, grey background
+Sous-marin jaune | a yellow submarine with round windows, side view, full view, studio photo, grey background
+Carrosse | a golden royal carriage with large wheels, side view, full view, studio photo, grey background
+Vaisseau spatial | a white futuristic spaceship, side view, full view, studio photo, grey background
+Tracteur | an old green tractor, side view, full view, studio photo, grey background
+Formule 1 | a blue formula one race car, side view, full view, studio photo, grey background
+## Maisons
+Chalet | a wooden mountain chalet with flowers on the balcony, front view, full view, plain grey sky, grass
+Igloo | a round igloo made of ice blocks, small dark entrance, front view, full view, plain grey sky, grass
+Pagode | a red japanese pagoda with curved roofs, front view, full view, plain grey sky, grass
+Villa moderne | a small modern white cube house, flat roof, large windows, front view, full view, plain grey sky, grass
+Maison champignon | a mushroom house, red cap with white dots, small door, front view, full view, plain grey sky, grass
+Moulin | an old stone windmill, front view, full view, plain grey sky, grass
+Manoir | a dark victorian mansion, pointed roofs, front view, full view, plain grey sky, grass
+Hutte de paille | a round hut with a thatched straw roof, front view, full view, plain grey sky, grass
+## Instruments
+Guitare électrique | a red electric guitar, vertical, full view, product photo, white background
+Harpe | a golden harp, vertical, full view, product photo, white background
+Saxophone | a shiny brass saxophone, vertical, full view, product photo, white background
+Accordéon | a red pearl accordion, vertical, full view, product photo, white background
+Violoncelle | a wooden cello, vertical, full view, product photo, white background
+Banjo | a banjo, round white body, wooden neck, vertical, full view, product photo, white background
+Tambour chromé | a blue snare drum, chrome rims, vertical, full view, product photo, white background
+## Flacons
+Flacon de cristal | a perfume bottle, faceted diamond cut crystal, amber perfume, front view, product photo, light grey background
+Fiole d'alchimiste | an old alchemist potion bottle, glowing green liquid, cork, front view, product photo, light grey background
+Flacon galet | a perfume bottle shaped like a smooth black pebble, front view, product photo, light grey background
+Flacon fleur | a perfume bottle shaped like a pink glass flower, front view, product photo, light grey background
+Flacon de porcelaine | a perfume bottle, white porcelain painted with blue flowers, front view, product photo, light grey background
+Flacon art déco | a black glass perfume bottle with gold geometric lines, front view, product photo, light grey background
+Flacon pomme | a perfume bottle shaped like a red glass apple, gold leaf, front view, product photo, light grey background
+Flacon coquillage | a perfume bottle shaped like a seashell, iridescent pearl, front view, product photo, light grey background
 ## = Voyages
 Spirales | Galaxie spirale, Coquille d'escargot, Escalier en spirale, Spirale dorée, Ammonite, Fougère
 Sphères | Lune, Boule à facettes, Mandelbulb, Virus, Sphère de dentelle, Pissenlit
@@ -203,3 +256,9 @@ Fleurs de feu | Flamme fractale, Julia électrique, Mandelbrot doré, Explosion 
 Visages impossibles | Vieux pêcheur, Golem de mousse, Visage d'eau, Visage de fleurs, Portrait cubiste, Samouraï
 Défilé | Robe de pétales, Robe armure, Robe de plumes, Kimono brodé, Robe de cour, Doudoune argentée
 De pied en cap | Escarpin, Basket futuriste, Patin à roulettes, Sac de perles, Chapeau fleuri, Casque chromé
+Sièges | Trône baroque, Chaise en plastique, Fauteuil gonflable, Fauteuil de mousse, Chaise chromée, Fauteuil en rotin
+Écrin | Bague saphir, Broche papillon, Couronne, Montre squelette, Collier de corail, Pendentif circuit
+Garage impossible | Voiture années 50, Locomotive, Moto, Sous-marin jaune, Carrosse, Vaisseau spatial
+Hameau | Chalet, Igloo, Pagode, Villa moderne, Maison champignon, Moulin
+Orchestre | Guitare électrique, Harpe, Saxophone, Accordéon, Violoncelle, Tambour chromé
+Parfumerie | Flacon de cristal, Fiole d'alchimiste, Flacon fleur, Flacon de porcelaine, Flacon art déco, Flacon pomme
