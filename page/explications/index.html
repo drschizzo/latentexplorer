@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comment fonctionne l’explorateur latent</title>
+<meta name="description" content="De la phrase à l’image, de la carte en trois dimensions au mélange d’idées, et de l’image de 256 pixels à sa version HD : explication pas à pas.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="figures.js"></script>
+</head>
+<body>
+<header class="haut"><div><b>Explorateur latent</b><a href="../">Ouvrir l’application</a></div></header>
+<section class="hero">
+  <h1>Comment fonctionne l’explorateur latent</h1>
+  <p>Dans l’application, on déplace un curseur entre des idées, un tigre, un masque de pharaon, et une image se redessine à chaque mouvement. Cette page explique ce qui se passe entre le mouvement et l’image : ce qu’est l’espace latent, à quoi correspond la position du curseur, puis comment un second modèle produit une version plus détaillée de la même image.</p>
+</section>
+<div class="plan">
+<aside class="toc"><ol></ol></aside>
+<article class="prose">
+
+<h2 id="ensemble" data-court="Vue d’ensemble">Ce qui se passe quand on bouge le curseur</h2>
+<p>Supposons que la carte contienne deux idées, « portrait d’un tigre » et « masque de pharaon », et que le curseur soit entre les deux. À chaque déplacement, l’application enchaîne quatre opérations :</p>
+<ol>
+  <li>elle mesure la distance du curseur à chaque idée, et en déduit une <strong>part</strong> pour chacune, par exemple 60 % de tigre et 40 % de masque ;</li>
+  <li>elle prépare, avec ces parts, les deux entrées du modèle d’images : un texte et un bruit de départ ;</li>
+  <li>le modèle transforme ce bruit en une petite grille de nombres, le <strong>latent</strong> ;</li>
+  <li>un décodeur transforme cette grille en une image de 256 × 256 pixels.</li>
+</ol>
+<p>Le tout prend environ 65 millisecondes sur le processeur graphique d’un Mac M1 Max, assez peu pour que l’image suive la main. On va reprendre ces opérations en partant de la fin, car il faut savoir ce qu’est un latent pour comprendre ce que l’on déplace.</p>
+
+<h2 id="latent" data-court="L’espace latent">Qu’est-ce que l’espace latent ?</h2>
+<p>Une image de 256 × 256 pixels en couleurs est une liste de 256 × 256 × 3 = 196 608 nombres. La plupart de ces nombres se devinent à partir de leurs voisins : dans un fond sombre, un pixel ressemble au pixel d’à côté. On peut donc décrire la même image avec moins de nombres, à condition de disposer d’un programme qui sait reconstituer le reste.</p>
+<p>C’est ce que fait un couple de réseaux de neurones entraînés ensemble. L’<strong>encodeur</strong> réduit l’image à une description courte ; le <strong>décodeur</strong> reconstruit l’image à partir de cette description. La description s’appelle un <strong>latent</strong>. Ici, c’est une grille de 16 × 16 cases, et chaque case contient 128 nombres, soit 32 768 nombres en tout : six fois moins que l’image.</p>
+<p>La figure 1 montre le latent d’un tigre. On peut déplacer la case entourée, d’un côté ou de l’autre.</p>
+<figure class="figure" id="fig-grille">
+  <div class="scene">
+    <div class="cols"><div><div class="carre net pointe" aria-label="Grille latente : choisir une case"><div class="case"></div></div><p>Le latent, 16 × 16 cases</p></div><div><div class="carre pointe" aria-label="Image : choisir un carré"><div class="case"></div></div><p>L’image décodée, 256 × 256 pixels</p></div></div>
+    <p class="etat"></p><canvas height="200" role="img" aria-label="Les 128 nombres de la case"></canvas>
+  </div>
+  <figcaption><b>Figure 1.</b> Un latent et son image. On ne peut pas afficher 128 nombres par une seule couleur : la grille de gauche n’en montre que trois combinaisons, celles qui varient le plus. Les barres donnent les 128 nombres de la case choisie.</figcaption>
+</figure>
+<p>La grille garde la disposition de l’image : la case en haut à gauche décrit surtout le coin en haut à gauche. En revanche, ses 128 nombres n’ont pas de signification simple. Aucun ne veut dire « fourrure » ou « orange » à lui seul ; c’est leur combinaison que le décodeur sait lire.</p>
+<h3>Pourquoi parler d’un « espace » ?</h3>
+<p>Deux nombres désignent un point sur un plan, trois nombres un point dans une pièce. De la même façon, 32 768 nombres désignent un point dans un espace à 32 768 dimensions. On ne peut pas se le représenter, mais les notions utiles restent valables : deux points peuvent être proches ou éloignés, et l’on peut aller de l’un à l’autre en ligne droite. L’<strong>espace latent</strong> est l’ensemble de ces points. Chaque image que le modèle peut produire y a sa place.</p>
+<div class="note garde"><b>La plupart des points ne sont pas des images</b><p>Une grille remplie de nombres au hasard se décode en taches sans forme, comme on le verra à la figure 2. Les images reconnaissables n’occupent qu’une très petite partie de l’espace. C’est pour cela qu’on ne peut pas l’explorer en tournant 32 768 boutons : il faut un moyen de rester dans cette partie.</p></div>
+
+<h2 id="bruit" data-court="Du bruit à l’image">Du texte et du bruit à l’image</h2>
+<p>Ce moyen, c’est le modèle générateur. Il a été entraîné sur des latents d’images auxquels on avait ajouté du <strong>bruit</strong>, c’est-à-dire des nombres tirés au hasard, en quantité variable. Son travail est de retrouver, à partir du mélange et d’une phrase qui décrit l’image, la direction qui mène du bruit vers l’image.</p>
+<p>Pour créer une image, on lui donne une grille qui ne contient que du bruit. Il indique une direction, on avance dans cette direction, puis on lui montre le résultat et on recommence. La plupart des modèles de ce type font plusieurs dizaines de pas. Celui-ci a subi un second entraînement, appelé <strong>distillation</strong>, qui lui apprend à en faire trois.</p>
+<figure class="figure" id="fig-passes">
+  <div class="scene">
+    <div class="boutons sujets"></div>
+    <div class="cols trois"><div><div class="carre net"></div><p>La grille latente</p></div><div><div class="carre"></div><p>La même, décodée</p></div><div><div class="carre"></div><p>Ce que le modèle devine</p></div></div>
+    <p class="etat" aria-live="polite"></p>
+    <div class="boutons pas"><button class="btn fort">Étape suivante</button><button class="btn">Recommencer</button></div>
+  </div>
+  <figcaption><b>Figure 2.</b> Les trois passages dans le modèle, calculés pour trois phrases et le même bruit de départ. L’image « devinée » est celle qu’on obtiendrait en allant d’un coup jusqu’au bout de la direction indiquée.</figcaption>
+</figure>
+<p>On voit que les grandes masses sont décidées dès le premier passage, et les détails au dernier. Les trois pas n’ont pas la même longueur : 9 %, puis 19 %, puis 72 % du chemin. Le début, où se décide la composition, est parcouru plus prudemment.</p>
+<p>L’image finale dépend donc de deux choses, et de rien d’autre :</p>
+<ul>
+  <li>le <strong>texte</strong>, qui détermine surtout le sujet et le style ;</li>
+  <li>le <strong>bruit de départ</strong>, 32 768 nombres, qui détermine surtout la composition : place du sujet, lumière, arrière-plan.</li>
+</ul>
+<p>Avec le même texte et le même bruit, on retrouve la même image. C’est essentiel pour la suite : si l’on change <em>un peu</em> ces deux entrées, l’image change en général un peu. L’application ne déplace donc pas directement un point dans l’espace latent. Elle déplace les entrées du modèle, et c’est le modèle qui trouve le point correspondant, en restant parmi les images plausibles.</p>
+
+<h3>Comment le modèle lit le texte</h3>
+<p>La phrase est d’abord découpée en morceaux de mots, les <strong>jetons</strong>. « portrait of a tiger, close-up, dark background » en donne douze, en comptant un jeton de début. Un modèle de langage transforme chaque jeton en une série de nombres qui tient compte des mots précédents. Ensuite, pendant chaque passage, chaque case de la grille consulte ces jetons ainsi que les autres cases, et accorde à chacun plus ou moins d’importance. Ce mécanisme s’appelle l’<strong>attention</strong> ; c’est par lui que le texte agit sur l’image, et c’est lui qu’on utilisera pour mélanger deux idées.</p>
+
+<h2 id="parts" data-court="De la distance à la part">De la position du curseur à la part de chaque idée</h2>
+<p>La carte de l’application n’est pas une image de l’espace latent. C’est une carte fabriquée, où l’on choisit soi-même la place des idées. Il faut donc une règle qui transforme une position sur cette carte en quelque chose que le modèle comprend. La règle tient en une phrase : plus une idée est proche du curseur, plus sa part est grande.</p>
+<p>Pour chaque idée, on calcule un poids égal à 1 / <var>d</var><sup>4</sup>, où <var>d</var> est sa distance au curseur, puis on divise chaque poids par leur somme. Les parts obtenues totalisent ainsi toujours 100 %. C’est une méthode classique d’interpolation, due à Donald Shepard. Voici le calcul pour un curseur placé à 40 % du chemin entre le tigre et le masque :</p>
+<pre><code>poids du tigre  : 1 / 0,4⁴ = 39,1     part : 39,1 / (39,1 + 7,7) = 84 %
+poids du masque : 1 / 0,6⁴ =  7,7     part :  7,7 / (39,1 + 7,7) = 16 %</code></pre>
+<figure class="figure" id="fig-deux">
+  <div class="scene"><div class="cols pile"><svg viewBox="0 0 400 380" role="img" aria-label="Part du masque selon la position du curseur"></svg><div class="carre"></div></div>
+    <div class="regle"><label for="r-deux">Curseur</label><input id="r-deux" type="range" min="0" max="100" value="51"><output></output></div><p class="etat"></p></div>
+  <figcaption><b>Figure 3.</b> Le trajet du tigre au masque. La courbe donne la part du masque ; en pointillés, ce que donnerait une part proportionnelle au chemin parcouru. Les images sont calculées de 5 % en 5 % de part.</figcaption>
+</figure>
+<p>Pourquoi la puissance 4, plutôt qu’une part proportionnelle à la distance ? Parce qu’elle donne à chaque idée un territoire : au quart du chemin, l’image est encore à 99 % celle du tigre. On peut donc se promener autour d’une idée sans la perdre, et les mélanges se trouvent dans une zone bien délimitée, autour du milieu. Une puissance plus grande rendrait les frontières encore plus nettes ; une puissance plus petite mélangerait tout partout.</p>
+<p>L’autre avantage de cette règle est qu’elle fonctionne avec n’importe quel nombre d’idées, placées n’importe où. La figure 4 en utilise quatre.</p>
+<figure class="figure large" id="fig-plan">
+  <div class="scene"><div class="cols"><div><div class="carre pointe" aria-label="Carte à quatre idées : déplacer le curseur"><div class="curseur"></div></div><p>La carte : faire glisser le curseur</p></div><div><div class="carre"></div><p>L’image à cet endroit</p></div></div><div class="parts" style="margin-top:1rem"></div></div>
+  <figcaption><b>Figure 4.</b> Quatre idées sur un plan. Le fond de la carte est fait de 17 × 17 images réellement calculées, chacune avec les parts de l’endroit où elle se trouve.</figcaption>
+</figure>
+
+<h2 id="espace" data-court="Pourquoi trois dimensions">Pourquoi une carte en trois dimensions ?</h2>
+<p>La formule précédente n’utilise que des distances. Elle s’applique sans changement dans un espace à trois dimensions : il suffit d’ajouter la profondeur au calcul de <var>d</var>. Encore faut-il y gagner quelque chose.</p>
+<p>Ce qu’on gagne, ce sont des voisinages. Pour obtenir un mélange franc de deux idées, le curseur doit pouvoir se placer entre elles sans qu’une troisième soit plus proche. Sur un cercle de six idées, cela n’est possible que pour chaque idée et ses deux voisines. Si l’on répartit les mêmes idées sur deux anneaux, l’un devant, l’autre derrière, le nombre de paires voisines double.</p>
+<figure class="figure large" id="fig-espace">
+  <div class="scene"><div class="boutons"></div><div class="cols pile"><canvas role="img" aria-label="L’espace des idées en trois dimensions"></canvas><div>
+    <div class="parts"></div>
+    <div class="regle" style="margin-top:1rem"><label for="ex">Largeur</label><input id="ex" type="range" min="-0.5" max="0.5" step="0.01" value="0.1"><output></output></div>
+    <div class="regle"><label for="ey">Hauteur</label><input id="ey" type="range" min="-0.5" max="0.5" step="0.01" value="-0.12"><output></output></div>
+    <div class="regle"><label for="ez">Profondeur</label><input id="ez" type="range" min="-0.5" max="0.5" step="0.01" value="-0.1"><output></output></div></div></div><p class="etat"></p></div>
+  <figcaption><b>Figure 5.</b> Six idées, placées comme dans l’application. Glisser sur le cube le fait tourner ; les trois réglages déplacent le curseur. L’épaisseur des traits colorés suit la part de chaque idée.</figcaption>
+</figure>
+<p>Deux conséquences sont utiles à connaître :</p>
+<ul>
+  <li><strong>Tourner la vue ne change pas l’image.</strong> La rotation modifie ce qu’on voit du cube, pas les distances. Elle sert à choisir dans quel plan la souris déplacera le curseur.</li>
+  <li><strong>Les trois axes n’ont pas de signification.</strong> Aller vers la droite ne veut pas dire « plus réaliste » ou « plus clair ». Seules comptent les distances aux idées. Si l’on déplace une idée, on redessine la carte.</li>
+</ul>
+<p>Les trois dimensions ne sont donc pas une vue des 32 768 dimensions du latent. Avec six idées, les parts sont six nombres dont la somme est fixée : elles ne peuvent varier que de cinq façons indépendantes, dont la carte en rend trois accessibles à la fois. L’application parcourt ainsi une petite surface choisie, à l’intérieur d’un espace immense.</p>
+
+<h2 id="melange" data-court="Des parts à l’image">Des parts à l’image mélangée</h2>
+<p>Le curseur donne 60 % de tigre et 40 % de masque. Il reste à fabriquer un seul texte et un seul bruit avec ces nombres. On pourrait penser à superposer les deux images, mais on n’obtiendrait que deux images en transparence. Pour que le modèle invente un tigre coiffé comme un pharaon, il faut mélanger <em>avant</em> lui, dans ses entrées.</p>
+<h3>Mélanger les textes</h3>
+<p>Chaque texte encodé est un tableau de nombres ; la première idée est d’en faire la moyenne, jeton par jeton. Cela pose un problème dès que les phrases n’ont pas la même longueur. « a tiger » compte 3 jetons, la description de statue de la figure 6 en compte 26. Il faut compléter la phrase courte par 23 cases vides, et le modèle lit ces cases comme si elles avaient un sens.</p>
+<p>L’application met donc les textes <strong>bout à bout</strong>. Le modèle voit 3 + 26 = 29 jetons, et l’on règle l’importance de chacun : pendant l’attention, celle de chaque jeton est multipliée par la part de son idée. Aucun texte n’est déformé ; il est seulement plus ou moins écouté.</p>
+<figure class="figure" id="fig-textes">
+  <div class="scene"><div class="cols"><div><div class="carre"></div><p>Moyenne des deux textes</p></div><div><div class="carre"></div><p>Textes bout à bout</p></div></div>
+    <div class="regle"><label for="r-textes">Part de statue</label><input id="r-textes" type="range" min="0" max="4" value="0"><output></output></div></div>
+  <figcaption><b>Figure 6.</b> « a tiger » mélangé à une longue description de statue, avec le même bruit. La moyenne casse l’image à 30 %, puis la déforme. Bout à bout, l’image reste nette.</figcaption>
+</figure>
+<p>La figure montre aussi une limite de la méthode : même à 30 %, la statue l’emporte et le tigre a disparu. Une phrase longue apporte plus de jetons, donc plus d’importance au total. Les mélanges sont plus équilibrés entre des phrases de longueur comparable, comme celles de la figure 3, qui comptent douze jetons chacune.</p>
+<div class="note"><b>Dans le code</b><p>L’attention calcule un score pour chaque jeton, puis son exponentielle. Ajouter log(part) au score revient donc à multiplier l’importance par la part. C’est la ligne <code>1 + math.log(w)</code> dans <code>latent/peintre.py</code> ; le 1 s’y trouve parce que le modèle ajoute aussi 1 au score des cases de l’image.</p></div>
+<h3>Mélanger les bruits</h3>
+<p>Chaque idée a son propre bruit de départ. Ici, la moyenne pondérée convient, puisque toutes les grilles ont la même taille, mais elle demande une correction. Quand on fait la moyenne de deux tirages indépendants, les valeurs hautes de l’un tombent souvent sur les valeurs basses de l’autre : à parts égales, le résultat est environ 30 % plus faible. Or le modèle a appris à partir d’un bruit d’une certaine force, et un bruit trop faible donne des images fades. On multiplie donc la moyenne pour lui rendre sa force.</p>
+
+<h2 id="versions" data-court="Versions et dérive">Les versions et la dérive</h2>
+<p>La carte règle le mélange des idées. Deux autres réglages agissent à l’intérieur d’une idée, sans changer sa phrase.</p>
+<h3>Les versions : changer de graine</h3>
+<p>Le hasard d’un ordinateur est produit par un calcul qui part d’un nombre, la <strong>graine</strong>. La même graine donne toujours le même bruit, donc la même image. Changer de graine devrait donner un autre phare. Mais avec ce modèle distillé, les images restent très proches les unes des autres.</p>
+<p>L’application utilise donc aussi la graine pour décaler légèrement le texte encodé, dans une direction tirée au hasard. Le réglage « variété » fixe la longueur de ce décalage.</p>
+<figure class="figure" id="fig-versions"><div class="scene"><div class="boutons"></div><div class="grille6"></div></div>
+  <figcaption><b>Figure 7.</b> Six graines pour la même phrase, « a lighthouse on a cliff at sunset, oil painting ». La variété est réglée ici à son maximum ; on voit qu’elle peut aussi abîmer le sujet, comme le second phare apparu dans la version 2.</figcaption></figure>
+<p>Les versions sont indépendantes : la graine 2 n’est pas « entre » la 1 et la 3. C’est pourquoi on les choisit dans une planche au lieu de s’y déplacer.</p>
+<h3>La dérive : faire varier le bruit en douceur</h3>
+<p>Pour s’y déplacer, il faut des directions continues. On ajoute au bruit de départ des motifs lisses, dont l’intensité suit deux angles. Un angle a l’avantage de revenir à son point de départ après un tour : on peut avancer indéfiniment, et la quantité de bruit ajoutée reste constante. Deux angles qui bouclent ainsi décrivent la surface d’un anneau, qu’on appelle un <strong>tore</strong>.</p>
+<figure class="figure large" id="fig-derive"><div class="scene"><div class="cols"><div><div class="carre pointe" aria-label="Carte de la dérive"><div class="curseur"></div></div><p>Les deux angles de la dérive</p></div><div><div class="carre"></div><p>L’image à cet endroit</p></div></div></div>
+  <figcaption><b>Figure 8.</b> La dérive du phare, sur un tour complet dans chaque direction. Le bord droit rejoint le bord gauche, et le haut rejoint le bas. Le texte ne change pas : seules la composition et la lumière varient.</figcaption></figure>
+
+<h2 id="trajets" data-court="Trajets et rythme">Les trajets, et pourquoi la vitesse varie</h2>
+<p>Un trajet est une courbe qui passe par des points de la carte. Si le curseur la parcourt à vitesse constante, l’image reste longtemps presque immobile, puis bascule au milieu : c’est la forme de la courbe de la figure 3. Avancer à vitesse constante <em>dans les parts</em> corrige l’essentiel, mais pas tout. L’image ne réagit pas partout avec la même force : entre 40 et 65 % de masque, le tigre prend une coiffe et change de visage ; entre 0 et 20 %, il ne se passe presque rien.</p>
+<p>Pour les vidéos, on mesure donc l’image elle-même. L’application dessine d’abord une image sur trois, calcule leurs écarts, puis répartit le mouvement pour que l’image change à vitesse constante entre deux points du trajet.</p>
+<figure class="figure large" id="fig-rythme"><div class="scene"><svg viewBox="0 0 640 240" role="img" aria-label="Écart entre images successives, avant et après la correction du rythme"></svg><p class="etat">Passer sur la courbe pour lire les valeurs.</p></div>
+  <figcaption><b>Figure 9.</b> Un trajet réel de 13 secondes. Les pics de la courbe rouge sont les moments où l’image semblait sauter. Après correction, il reste de légers paliers, parce que l’heure de passage à chaque point est conservée.</figcaption></figure>
+
+<h2 id="hd" data-court="Le modèle HD">Comment un autre modèle refait la même image en HD</h2>
+<p>Le petit modèle dessine en 256 × 256 pixels. Le rendu HD est confié à un autre modèle, FLUX.2 klein, dont la partie qui dessine compte à elle seule près de quatre milliards de paramètres, contre moins d’un milliard pour tout le petit modèle. Il est trop lent pour suivre le curseur : 5 secondes pour une image de 512 pixels de côté. Comment retrouve-t-il la même image, alors qu’il ne connaît ni la carte, ni les parts, ni le bruit de départ ?</p>
+<p>La réponse est qu’<strong>on lui montre l’image</strong>. On ne lui demande pas de la réinventer à partir de la phrase, mais de la restaurer.</p>
+<figure class="figure" id="fig-hd"><div class="scene"><div class="boutons tailles"></div><div class="compare" aria-label="Comparer les deux images"><div></div><div class="dessus"></div><hr><span>256 × 256</span><span></span></div><div class="boutons zones"></div></div>
+  <figcaption><b>Figure 10.</b> Un mélange de tigre et de masque, à gauche tel que l’a dessiné le petit modèle, à droite sa version HD. Faire glisser la séparation. Les deux moitiés ne se raccordent pas tout à fait : on y revient plus bas.</figcaption></figure>
+<h3>Ce que reçoit le grand modèle</h3>
+<p>Il part lui aussi d’une grille de bruit, plus grande : 32 × 32 cases pour une image de 512 pixels. Il reçoit en plus deux choses :</p>
+<ul>
+  <li><strong>l’image de départ</strong>, transformée en latent par son encodeur, soit 16 × 16 = 256 cases ;</li>
+  <li><strong>une consigne</strong>, toujours la même, en anglais : restaurer cette image basse résolution en une version nette et détaillée, en gardant le sujet, le visage, la pose, les couleurs, la lumière et la composition.</li>
+</ul>
+<p>Les 256 cases de l’image de départ sont placées à la suite des 1 024 cases de bruit, et toutes participent à l’attention. C’est le même mécanisme que pour le texte : chaque case à dessiner peut consulter l’image d’origine, y trouver ce qui se passe à sa place, et aussi ce qui l’entoure. Les cases de référence ne sont pas modifiées ; seules les cases de bruit deviennent l’image finale.</p>
+<figure class="figure" id="fig-passes-hd"><div class="scene"><div class="cols trois"><div><div class="carre"></div><p>Le bruit de départ</p></div><div><div class="carre"></div><p>Après un passage</p></div><div><div class="carre"></div><p>Après deux passages</p></div></div></div>
+  <figcaption><b>Figure 11.</b> Le calcul à 512 pixels. L’image vient bien du bruit : ce n’est pas l’original dont on aurait accentué les contours. Le premier pas est court, et le second fait presque tout le chemin.</figcaption></figure>
+<p>FLUX.2 klein a été entraîné à modifier des images d’après une consigne. Il a donc appris à reprendre ce qu’on lui montre, et il sait à quoi ressemblent des poils, un iris ou un tissu. À l’endroit où l’original n’a que quelques pixels sombres, il dessine un œil complet, compatible avec ces pixels.</p>
+<p>On remarque que la phrase de départ n’est pas transmise. Elle serait même gênante : un mélange n’a pas de phrase, et décrire « un tigre avec une coiffe de pharaon » ramènerait le modèle vers sa propre idée du sujet.</p>
+<figure class="figure" id="fig-sans"><div class="scene"><div class="cols trois"><div><div class="carre"></div><p>L’image à agrandir</p></div><div><div class="carre"></div><p>Phrase seule, essai 1</p></div><div><div class="carre"></div><p>Phrase seule, essai 2</p></div></div></div>
+  <figcaption><b>Figure 12.</b> Ce que dessine le même grand modèle quand on lui décrit l’image au lieu de la lui montrer. Le sujet correspond, mais c’est un autre tigre.</figcaption></figure>
+
+<h3>Est-ce exactement la même image ?</h3>
+<p>Non. Elle en a l’air, mais l’information qui manquait dans l’original ne peut pas être retrouvée : elle est <strong>inventée</strong>, de façon plausible. On peut le vérifier en changeant la graine du grand modèle. Ce qui est imposé par l’original reste identique d’un essai à l’autre ; ce qui est inventé change.</p>
+<figure class="figure" id="fig-graines"><div class="scene"><div class="boutons"></div><div class="cols"><div><div class="carre"></div><p>La version HD de l’essai choisi</p></div><div><div class="carre"></div><p>Où les quatre essais diffèrent (en clair)</p></div></div></div>
+  <figcaption><b>Figure 13.</b> Quatre versions HD de la même image. Elles s’accordent sur la pose, les rayures et les couleurs, et diffèrent sur les contours, les moustaches et le grain du pelage.</figcaption></figure>
+<p>On peut aussi faire l’inverse : réduire la version HD à 256 pixels, et la comparer à l’original. Si elle n’avait fait qu’ajouter des détails, on retrouverait à peu près l’original.</p>
+<figure class="figure" id="fig-reduite"><div class="scene"><div class="cols"><div><div class="carre"></div><p>Original</p></div><div><div class="carre"></div><p>Version HD réduite à 256 pixels</p></div><div><div class="carre"></div><p>Différence</p></div><div><div class="carre"></div><p>Différence après recalage</p></div></div></div>
+  <figcaption><b>Figure 14.</b> Les différences sont amplifiées deux fois : noir, aucune différence. Le recalage déplace la version HD de quelques pixels pour la superposer au mieux à l’original.</figcaption></figure>
+<p>La différence est nette, et concentrée sur les contours. Une partie vient d’un effet discret : le grand modèle redessine l’image <strong>un peu décalée</strong>. Sur nos quatre essais, le décalage va d’environ 1 à 3,5 pixels à l’échelle de l’original, avec un changement de taille de l’ordre de 1 %. Rien ne l’oblige à aligner exactement sa grille de 32 × 32 cases sur celle de 16 × 16. Une fois l’image recalée, la ressemblance augmente :</p>
+<div class="defile"><table><tr><th>Comparée à l’original</th><th>Telle quelle</th><th>Après recalage</th></tr>
+<tr><td>Version HD, en montrant l’image (4 essais)</td><td>0,69 à 0,82</td><td>0,86 à 0,88</td></tr>
+<tr><td>Phrase seule (2 essais de la figure 12)</td><td>0,18 et 0,21</td><td>0,37</td></tr>
+</table></div>
+<p>La ressemblance est ici un coefficient de corrélation entre les deux images en gris : 1 pour des images identiques, à un réglage de contraste et de luminosité près, et 0 pour des images sans rapport.</p>
+<h3>Au-delà de 512 pixels</h3>
+<p>Pour aller plus loin, on recommence avec le résultat : 256 vers 512, puis 1 024, puis 1 536 pixels. Chaque étape n’a qu’un facteur 2 ou 1,5 à combler, et dispose d’une référence plus riche que la précédente. En contrepartie, elle prend pour acquis les détails inventés par l’étape d’avant.</p>
+
+<h3>Et pour une vidéo ?</h3>
+<p>Refaire chaque image serait très long, et l’image tremblerait : comme les détails sont inventés, ils changeraient d’une image à la suivante. On ne passe donc par le grand modèle que pour quelques <strong>images clés</strong>, plus rapprochées quand l’image change vite. Entre deux clés, on garde les images du petit modèle et on leur ajoute les détails fins des clés, seulement là où l’image leur ressemble encore.</p>
+
+<h2 id="cout" data-court="Coût et limites">Coût et limites</h2>
+<div class="defile"><table><tr><th>Opération, sur un M1 Max</th><th>Durée</th></tr>
+<tr><td>Une image de 256 pixels</td><td>62 à 70 ms</td></tr><tr><td>Version HD, 512 pixels</td><td>environ 5 s</td></tr><tr><td>Version HD, 1 024 pixels (en plus de la précédente)</td><td>environ 22 s</td></tr><tr><td>Version HD, 1 536 pixels (en plus des précédentes)</td><td>environ 67 s</td></tr></table></div>
+<ul>
+  <li><strong>Un mélange n’est pas toujours lisible.</strong> Les idées qui partagent une structure, deux visages de face par exemple, se mélangent bien. Un phare et un renard ont moins en commun, et le résultat est plus difficile à prévoir.</li>
+  <li><strong>La part n’est pas une proportion visible.</strong> 50 % de masque ne veut pas dire que la moitié de l’image ressemble à un masque, comme le montre la figure 6.</li>
+  <li><strong>Le petit modèle a ses limites</strong>, surtout sur les visages humains. La version HD les rend plus nets, mais part des mêmes erreurs.</li>
+  <li><strong>La version HD n’est pas une preuve.</strong> Un détail visible seulement en HD n’existait pas dans l’image de départ.</li>
+</ul>
+
+<h2 id="suite" data-court="Pour aller plus loin">Pour aller plus loin</h2>
+<p>Quelques expériences à faire dans <a href="../">l’application</a> :</p>
+<ol>
+  <li>Placez deux idées très près l’une de l’autre, et une troisième à l’écart. Comment change le territoire de chacune ? La formule de la figure 3 permet de le prévoir.</li>
+  <li>Écrivez la même idée en trois mots, puis en trente, et mélangez chacune avec le tigre. À quel endroit l’image bascule-t-elle ?</li>
+  <li>Placez deux idées l’une derrière l’autre, puis tournez la vue. Que devient la distance qui les sépare à l’écran, et l’image change-t-elle ?</li>
+  <li>Demandez la version HD d’un mélange au moment précis où il bascule. Le grand modèle conserve-t-il l’ambiguïté, ou tranche-t-il ?</li>
+</ol>
+<p>Dans le code, la formule des parts est dans <code>page/js/espace.js</code>, le mélange des entrées dans <code>latent/peintre.py</code>, le rendu HD dans <code>latent/affineur_mlx.py</code> et le rythme des vidéos dans <code>latent/film.py</code>. Les images de cette page sont produites par <code>outils/explications.py</code>.</p>
+</article></div>
+</body>
+</html>

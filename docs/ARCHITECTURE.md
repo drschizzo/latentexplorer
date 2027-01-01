@@ -77,3 +77,9 @@ L'adresse compte : `localhost` et `127.0.0.1`, ou deux ports, ont chacun leur ca
 3. Si l'état s'enrichit : une valeur par défaut dans `migre()`.
 4. Un message de plus : `session.py` et [PROTOCOLE.md](PROTOCOLE.md).
 5. Un choix qui a coûté une mesure ou un essai raté : [DECISIONS.md](DECISIONS.md).
+
+## Les explications, `page/explications/`
+
+Une page autonome, sans réseau ni modèle : `index.html` (le texte), `figures.js` (les figures, qui calculent les parts avec le
+vrai `js/espace.js`) et `images/`, produites par `outils/explications.py`. Si `PENTE` ou le mélange change, refaire les
+images et relire les chiffres du texte.

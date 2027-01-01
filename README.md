@@ -42,6 +42,9 @@ environnement avec `torch==2.7.1` et `numpy<2.4` : il échoue avec PyTorch 2.16.
 
 ## Comprendre et continuer
 
+Une page interactive explique pas à pas ce qu'est l'espace latent, comment la carte 3D agit sur l'image et comment marche le
+rendu HD : http://localhost:8017/explications/ une fois l'application lancée.
+
 [Architecture](docs/ARCHITECTURE.md) · [Protocole](docs/PROTOCOLE.md) · [Décisions](docs/DECISIONS.md) · [Feuille de route](docs/FEUILLE_DE_ROUTE.md)
 
 Le code est sous [licence MIT](LICENSE). Les modèles ont leurs propres licences : [LFM2.5-350M-Tiny-Image-Exp](https://huggingface.co/m3at/LFM2.5-350M-Tiny-Image-Exp)

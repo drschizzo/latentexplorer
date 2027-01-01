@@ -34,6 +34,8 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 
 - **On montre l'image à FLUX.2 klein et on lui demande de la restaurer**, sans le prompt. Partir de l'image bruitée avec le
   prompt changeait la personne et défaisait les hybrides.
+- **L'image HD est un peu décalée** : 1 à 3,5 pixels à l'échelle de 256, et environ 1 % de taille, selon quatre graines. La
+  corrélation avec l'original passe de 0,69–0,82 à 0,86–0,88 une fois recalée. Non corrigé pour l'instant.
 - **512, puis 1024, puis 1536, chacun à partir du précédent** : 5 s, 22 s, 67 s, 4 à 6 Go de mémoire.
 - **Pas de 2048.** D'un seul tenant : arrêté après plus de 4 minutes, GPU saturé. En neuf morceaux fondus : 3 min 30, cils
   dédoublés et visage délavé.
