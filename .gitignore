@@ -1,0 +1,7 @@
+# Environnements et modèles : voir « Installer » dans README.md
+.venv/
+.venv-hd/
+modele/
+affineur/
+__pycache__/
+.DS_Store

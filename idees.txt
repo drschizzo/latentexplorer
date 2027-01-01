@@ -1,0 +1,179 @@
+# Bibliothèque d'idées. « nom français | prompt anglais », par catégorie. Après une modification : .venv/bin/python bibliotheque.py
+## Fractales et géométrie
+Mandelbrot doré | mandelbrot set fractal, gold and deep blue, intricate spirals
+Julia électrique | julia set fractal, electric purple and cyan glow on black
+Bourgeon spiralé | green cone shaped buds arranged in spirals, macro photo
+Mandelbulb | mandelbulb 3d fractal sphere, intricate carved details, warm light
+Cathédrale fractale | endless fractal cathedral interior, infinite repeating arches, golden light
+Spirale dorée | golden ratio spiral made of thin gold lines on black
+Kaléidoscope | kaleidoscope pattern, symmetrical stained glass, vivid colors
+Mandala | intricate mandala, symmetrical, turquoise and gold
+Flocon | single snowflake crystal macro, symmetrical, dark blue background
+Cube de cubes | a cube made of many small cubes, 3d render, studio light
+Flamme fractale | fractal flame, glowing silky curves, orange and blue on black
+Pyramide récursive | pyramid made of small glowing pyramids, dark background
+Tunnel de néon | glowing neon triangle tunnel, infinite perspective
+## Abstrait
+Encre dans l'eau | colorful ink swirling in water, black background, macro photo
+Fluide marbré | marbled liquid paint, swirling pink, teal and gold
+Vagues de soie | flowing silk fabric waves, abstract, soft pastel gradients
+Explosion de poudre | explosion of colored powder, black background, high speed photo
+Vagues de papier | layered blue paper waves, paper cut art, depth
+Bauhaus | bauhaus abstract composition, circles and triangles, red yellow blue
+Expressionnisme | abstract expressionist painting, thick bold brush strokes, splatters
+Op art | black and white op art, optical illusion, warped checkerboard sphere
+Lumière peinte | light painting, swirling glowing trails, long exposure, dark
+Verre dichroïque | abstract dichroic glass shapes, iridescent reflections, white background
+Aura | soft blurred gradient circle, glowing orange and pink aura
+Sphère à pointes | black sphere covered with sharp shiny spikes, studio light
+Disque prismatique | round glass plate engraved with a radial pattern, rainbow light, black background
+## Matières
+Géode | cracked open geode, purple amethyst crystals, macro photo
+Opale | large polished opal stone, rainbow colors, dark background
+Cristal arc-en-ciel | rainbow metallic crystal with square steps, mineral photo, dark background
+Lave | glowing lava cracks in black rock, close-up
+Glace fissurée | cracked ice, white lines in deep blue ice, top view
+Bulles | many soap bubbles close together, rainbow reflections, dark background
+Huile et couleurs | macro photo of bubbles in oil, colorful circles
+Relief de papier | white geometric relief wall, repeating triangles, soft shadows
+Laine | ball of thick red wool yarn, close-up photo
+Mercure | silver melted metal splash, studio photo
+Rouille | peeling turquoise paint over rusty metal, close-up
+Agate | polished agate slice, concentric blue and orange bands
+Sable | sand dune ripples, low sun, abstract close-up
+## Cosmos
+Galaxie spirale | spiral galaxy in deep space, blue and gold stars
+Nébuleuse | colorful nebula clouds in space, pink and teal
+Trou noir | black hole with glowing orange accretion disk
+Planète à anneaux | giant planet with golden rings above an alien desert
+Éclipse | total solar eclipse, glowing corona, black sky
+Soleil | the sun surface, boiling orange plasma, space photo
+Lune | full moon, detailed craters, black sky
+Jupiter | jupiter, orange and white bands, full sphere, black background
+Aurore | green aurora borealis over snowy mountains, night
+Astronaute | astronaut floating in space, photo
+Comète | bright comet with a long blue tail, starry sky
+Terre | planet earth from space, swirling white clouds
+## Infiniment petit
+Œil | human eye iris macro photo, blue and amber
+Neurones | glowing neurons network, microscope image, blue and orange
+Diatomées | colorful glass circles with fine symmetrical patterns, black background
+Virus | spherical virus with spikes, 3d render, red and teal
+Alvéoles | green hexagon honeycomb pattern, glowing, backlit
+Aile de papillon | butterfly wing scales macro, iridescent blue
+Cristaux bleus | blue transparent crystals cluster, macro photo, dark background
+Goutte | water drop on a leaf, macro photo, refracted light
+Libellule | dragonfly head, big colorful eyes, extreme macro photo
+Bactéries | petri dish with colorful bacteria colonies, top view
+Sphère de dentelle | sphere made of delicate white lattice, 3d printed, black background
+Méduse | translucent glowing jellyfish, dark blue water
+## Végétal
+Pissenlit | dandelion seed head, backlit, macro photo
+Tournesol | sunflower center macro, spiral seeds
+Fougère | a young fern frond curled in a spiral, green, macro, dark background
+Dahlia | pink dahlia flower, symmetrical petals, top view
+Succulente | succulent rosette, geometric green leaves, top view
+Champignons lumineux | glowing blue mushrooms in a dark forest
+Arbre solitaire | single large tree on a hill, sunrise fog
+Cerisier | cherry blossom tree in full bloom, soft pink
+Rose de glace | rose flower made of ice, blue light
+Cactus | round cactus with pink flowers, desert light
+Nénuphar | water lily on dark water, top view
+Bonsaï | old bonsai tree in a pot, studio photo
+## Animaux
+Renard | a red fox in fresh snow, soft morning light
+Chouette | a white owl on a branch, soft morning light
+Tigre | portrait of a tiger, close-up, dark background
+Paon | peacock with its tail fully open, front view
+Caméléon | colorful chameleon on a branch, macro photo
+Pieuvre | orange octopus underwater, curling tentacles
+Ammonite | ammonite fossil, spiral, museum photo
+Coquille d'escargot | spiral snail shell, close-up, black background
+Papillon | blue morpho butterfly with open wings, top view
+Cerf | stag with large antlers in the mist, forest
+Baleine | a blue whale underwater, sun rays
+Colibri | hummingbird hovering near a flower, photo
+Scarabée | jewel beetle, metallic green and gold, top view
+## Créatures
+Dragon | portrait of a dragon, emerald scales, close-up
+Phénix | phoenix bird made of fire, wings open, dark background
+Golem de mousse | giant stone golem covered with moss, forest
+Cerf cosmique | deer made of stars and galaxies, night sky
+Lion mécanique | mechanical lion made of brass gears, portrait
+Poisson de verre | fish made of colored blown glass, studio photo
+Robot de laiton | a small robot made of brass, 3d render
+Esprit de la forêt | glowing forest spirit, small white creature, dark woods
+Éléphant origami | origami elephant, folded paper, studio photo
+Chat de nuages | cat shape made of white clouds, blue sky
+Oiseau de fleurs | bird made of colorful flowers and leaves, white background
+Serpent de jade | coiled snake carved in jade, museum photo
+## Architecture
+Escalier en spirale | spiral staircase seen from above, symmetrical
+Coupole | mosque dome ceiling, intricate blue and gold tiles, looking up
+Vitrail | round gothic rose window, colorful stained glass, dark interior
+Phare | a lighthouse on a cliff at sunset, oil painting
+Gratte-ciel | futuristic skyscrapers at night, neon lights, rain
+Temple englouti | ancient temple ruins underwater, sun rays
+Cabane dans l'arbre | treehouse in a giant tree, lanterns, evening
+Village flottant | floating island with a small village, clouds, fantasy art
+Labyrinthe | hedge maze seen from above, geometric
+Bibliothèque | huge old library, tall bookshelves, warm light
+Brutalisme | brutalist concrete building, geometric, grey sky
+Château de sable | detailed sand castle on a beach, sunny
+## Objets
+Théière fleurie | a glass teapot full of flowers, studio photo
+Horloge | open pocket watch, golden gears, macro photo
+Ampoule | light bulb with a tiny galaxy inside, dark background
+Boule à facettes | mirror disco ball, colorful reflections, dark room
+Boule à neige | snow globe with a tiny house inside, warm light
+Montgolfière | colorful hot air balloon, blue sky
+Sablier | hourglass with glowing blue sand, dark background
+Lustre | huge crystal chandelier, seen from below
+Masque vénitien | ornate venetian mask, gold and red, black background
+Gâteau | layered cake with fruits and cream, studio photo
+Violon | old violin, warm light, dark background
+Vinyle | vinyl record, iridescent grooves, top view
+## Paysages
+Volcan | erupting volcano at night, glowing lava
+Vague | huge ocean wave curling, turquoise, backlit
+Canyon | antelope canyon, smooth orange rock waves, light beam
+Delta | satellite image of a river delta, green and blue veins
+Arbre-rivière | river branching like a tree, aerial photo, turquoise and sand
+Désert | sand dunes at sunset, long shadows
+Cascade | waterfall in a lush jungle, mist
+Tornade | giant tornado funnel, dark storm clouds, photo
+Champ de lavande | lavender field rows at sunset
+Grotte de glace | inside a blue ice cave, glowing light
+Foudre | branching lightning over a dark sea
+Estampe | mount fuji and waves, japanese woodblock print
+Rizières | terraced rice fields from above, green curves
+## Visages
+Vieux pêcheur | close-up portrait of an old fisherman with a white beard, photo
+Statue de marbre | classical marble statue head, museum light
+Portrait cubiste | cubist portrait of a woman, bold colors, oil painting
+Visage de fleurs | portrait of a woman covered with flowers, soft light
+Androïde | portrait of an android, white porcelain face, visible circuits
+Masque africain | carved wooden african mask, studio photo
+Pharaon | golden pharaoh mask, blue stripes, black background
+Crâne de cristal | crystal skull, studio light, dark background
+Portrait pointilliste | pointillist portrait of a man, colorful dots
+Clown triste | portrait of a sad clown, vintage oil painting
+Samouraï | samurai helmet and mask, red and black, dark background
+Visage d'eau | human face made of splashing water, dark background
+## = Voyages
+Spirales | Galaxie spirale, Coquille d'escargot, Escalier en spirale, Spirale dorée, Ammonite, Fougère
+Sphères | Lune, Boule à facettes, Mandelbulb, Virus, Sphère de dentelle, Pissenlit
+Rosaces | Vitrail, Mandala, Paon, Flocon, Dahlia, Coupole
+Branches | Foudre, Neurones, Cerf, Arbre-rivière, Arbre solitaire, Bonsaï
+Feu et glace | Phénix, Lave, Soleil, Rose de glace, Grotte de glace, Glace fissurée
+Fluides | Encre dans l'eau, Nébuleuse, Vagues de soie, Méduse, Vague, Fluide marbré
+Masques | Tigre, Pharaon, Masque vénitien, Statue de marbre, Androïde, Crâne de cristal
+Joyaux vivants | Dragon, Scarabée, Opale, Bourgeon spiralé, Libellule, Cristal arc-en-ciel
+Mondes sous verre | Boule à neige, Ampoule, Sablier, Théière fleurie, Montgolfière, Bulles
+Bestiaire fabriqué | Lion mécanique, Éléphant origami, Chat de nuages, Oiseau de fleurs, Poisson de verre, Cerf cosmique
+Ondes | Canyon, Sable, Vagues de papier, Rizières, Agate, Jupiter
+Cathédrales | Cathédrale fractale, Bibliothèque, Tunnel de néon, Grotte de glace, Temple englouti, Lustre
+Gourmandise cosmique | Gâteau, Jupiter, Agate, Vinyle, Huile et couleurs, Boule à facettes
+Géométrie vivante | Succulente, Alvéoles, Cube de cubes, Relief de papier, Diatomées, Kaléidoscope
+Fleurs de feu | Flamme fractale, Julia électrique, Mandelbrot doré, Explosion de poudre, Dahlia, Éclipse
+Visages impossibles | Vieux pêcheur, Golem de mousse, Visage d'eau, Visage de fleurs, Portrait cubiste, Samouraï
