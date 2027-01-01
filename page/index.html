@@ -25,6 +25,7 @@
         <button class="b" id="propose">Proposer un trajet</button>
         <button class="b" id="annule">Annuler</button>
         <button class="b" id="vide">Tout effacer</button>
+        <button class="b" id="exporte">Exporter en vidéo</button>
         <span class="pousse"></span>
         <label class="c" title="L’image change à vitesse constante entre deux points"><input type="checkbox" id="regulier"> Rythme régulier</label>
         <label class="c"><input type="checkbox" id="boucle"> En boucle</label>
@@ -65,6 +66,18 @@
 <dialog id="grand" aria-label="Image en grand">
   <div class="tete"><p id="taille" role="status"></p><progress id="jauge" max="1" hidden></progress><button class="b" id="interrompt" hidden>Interrompre</button><button class="b" id="affine"></button><button class="b" id="garde">Enregistrer</button><button class="b" id="quitte">Fermer</button></div>
   <div id="cadre"><canvas id="vue" title="Cliquer pour voir de près"></canvas></div>
+</dialog>
+<dialog id="film" aria-labelledby="t-film">
+  <div class="tete"><h2 id="t-film">Exporter le trajet en vidéo</h2><button class="b" id="film-ferme">Fermer</button></div>
+  <div class="corps">
+    <label class="g">Résolution <select id="film-cote"><option value="256">256 × 256, taille d’origine</option><option value="512" selected>512 × 512</option><option value="1024">1024 × 1024</option></select></label>
+    <label class="g">Cadence <select id="film-ips"><option value="24">24 images par seconde</option><option value="30" selected>30 images par seconde</option></select></label>
+    <label class="c"><input type="checkbox" id="film-hd"> Détails HD : plus net, bien plus long. Sans eux, l’image est simplement agrandie.</label>
+    <p id="film-etat" role="status"></p>
+    <progress id="film-jauge" max="1" hidden></progress>
+    <div id="film-fini" hidden><video id="film-vue" controls loop playsinline></video><a class="b" id="film-lien">Enregistrer</a></div>
+    <div class="rang"><button class="b principal" id="film-lance">Créer la vidéo</button><button class="b" id="film-stop" hidden>Interrompre</button></div>
+  </div>
 </dialog>
 <script type="module" src="js/principal.js"></script>
 </body>

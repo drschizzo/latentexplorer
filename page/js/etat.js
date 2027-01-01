@@ -55,8 +55,9 @@ if (typeof window !== 'undefined') {
 
 // Ce qu'on demande au serveur : les idées qui comptent à cet endroit, avec leur part. C'est aussi la clé des vignettes :
 // bouger une idée lointaine ne périme pas une image où elle ne compte pas.
+export const ideesPleines = () => { const l = e.idees.filter(i => i.texte.trim()); return l.length ? l : e.idees.slice(0, 1); };
 export function scene(point) {
-  const pleines = e.idees.filter(i => i.texte.trim()), idees = pleines.length ? pleines : e.idees.slice(0, 1), w = poids(idees, point);
+  const idees = ideesPleines(), w = poids(idees, point);
   return {idees:idees.map((i,k) => part(i, w[k])).filter(i => i.poids > .004), variete:e.variete, derive:e.derive};
 }
 // Une version se montre sans sa dérive : la planche reste la même quand on fait glisser l'image.

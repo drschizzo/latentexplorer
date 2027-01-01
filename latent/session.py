@@ -13,6 +13,7 @@ from concurrent.futures import Executor
 from starlette.websockets import WebSocket
 
 from .affineur import Affineur
+from .film import Film
 
 IMAGE, VIGNETTE, HD = 0, 1, 2
 ENTETE = struct.Struct("<IIIf")  # genre, numéro de demande, rang de la vignette ou côté du rendu HD, millisecondes
@@ -23,8 +24,8 @@ COTES_HD = (512, 1024, 1536)  # chaque taille part de la précédente
 
 
 class Session:
-    def __init__(self, ws: WebSocket, peintre: asyncio.Future, affineur: Affineur, fil: Executor):
-        self.ws, self.peintre, self.affineur, self.fil = ws, peintre, affineur, fil
+    def __init__(self, ws: WebSocket, peintre: asyncio.Future, affineur: Affineur, fil: Executor, film: Film):
+        self.ws, self.peintre, self.affineur, self.fil, self.film = ws, peintre, affineur, fil, film
         self.arrive = asyncio.Event()
         self.etat: dict | None = None  # la prochaine image : seule la dernière demande compte
         self.lot: list[tuple[int, int, dict]] = []  # les vignettes qui restent : (numéro du lot, rang, état)
@@ -39,6 +40,7 @@ class Session:
                 self.recoit(m)
         finally:
             tache.cancel()
+            self.film.auditeurs.discard(self.ws.send_json)
             if self.hd:
                 self.hd.cancel()
 
@@ -52,6 +54,10 @@ class Session:
             case "hd" if self.affineur.disponible and m["cote"] in COTES_HD:
                 self.annule_hd()
                 self.hd = asyncio.create_task(self.affine(m["id"], m["cote"]))
+            case "film":
+                self.film.lance(m)
+            case "film_stop":
+                self.film.arrete()
             case "stop":
                 self.annule_hd()
         self.arrive.set()
@@ -72,7 +78,11 @@ class Session:
             traceback.print_exc()
             await self.ws.send_json({"erreur": "Le modèle n'a pas pu être chargé. Le détail est dans le terminal."})
             return
-        await self.ws.send_json({"pret": peintre.moteur, "hd": list(COTES_HD) if self.affineur.disponible else []})
+        await self.ws.send_json({"pret": peintre.moteur, "hd": list(COTES_HD) if self.affineur.disponible else [],
+                                 "film": bool(self.film.ffmpeg)})
+        self.film.auditeurs.add(self.ws.send_json)
+        if self.film.nouvelles:
+            await self.ws.send_json({"film": self.film.nouvelles})
         calme = 0.0
         while True:
             attente = 0.0 if self.etat else max(0.0, calme + PAUSE - time.monotonic()) if self.lot else None

@@ -7,6 +7,8 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
 - **Versions** : chaque idée en a une infinité ; cliquer sur l'idée pour les voir. « Variété » règle leurs différences.
 - **Dérive** : glisser sur l'image déplace la composition.
 - **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer, cmd+Z pour annuler.
+- **Vidéo** : « Exporter en vidéo » crée un MP4 du trajet en 256, 512 ou 1024, avec ou sans détails HD. Les fichiers restent
+  dans `films/`.
 - **Bibliothèque** : 149 idées et 16 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :
   `.venv/bin/python outils/bibliotheque.py`.
 - **HD** : à l'arrêt, l'image est redessinée en 512. « Très haute résolution » va jusqu'à 1536.
@@ -32,6 +34,8 @@ Pour la HD, facultative :
 hf download mflux-community/flux2-klein-4b-mflux-q4 --local-dir affineur
 uv venv -p 3.12 .venv-hd && uv pip install -p .venv-hd mflux
 ```
+
+Pour la vidéo, il faut aussi ffmpeg, avec x264 : `brew install ffmpeg`.
 
 L'export Core ML dépend de la version de macOS. Pour le refaire, `python -m tiny_image_gen.export modele` dans un
 environnement avec `torch==2.7.1` et `numpy<2.4` : il échoue avec PyTorch 2.16.

@@ -9,4 +9,4 @@ refaire). Messages : [protocole](docs/PROTOCOLE.md). Suite : [feuille de route](
 - Essayer dans le navigateur sur un autre port (`serveur.py --port 8018`) : les cartes de l'utilisateur sont enregistrées
   dans le navigateur par adresse, et celles du port 8017 sont les siennes.
 - Un commit par sujet, poussé sur `main`.
-- `modele/`, `affineur/`, `.venv/` et `.venv-hd/` ne vont jamais dans le dépôt.
+- `modele/`, `affineur/`, `.venv/`, `.venv-hd/` et `films/` ne vont jamais dans le dépôt.

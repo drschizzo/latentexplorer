@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, tourne, vers } from '../page/js/espace.js';
-import { ajoute, chemin, duree, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
+import { ajoute, chemin, duree, parts, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
 import { migre, scene, e } from '../page/js/etat.js';
 
 const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
@@ -68,3 +68,11 @@ test('les cartes d’avant la 3D et d’avant les trajets se relisent', () => {
   const relu = JSON.parse(JSON.stringify(s)); assert.deepEqual(migre(structuredClone(relu)), relu);
 });
 test('une scène ne contient que les idées qui comptent', () => { assert.equal(scene(e.idees[0]).idees.length, 1); assert.ok(scene({x:0,y:0,z:0}).idees.length > 3); });
+
+test('les images d’une vidéo : durée, boucle, idées utiles seulement', () => {
+  const l = [{texte:'a', x:-.4, y:0, z:0}, {texte:'b', x:.4, y:0, z:0}, {texte:'loin', x:0, y:40, z:0}], t = {points:[P(-.4, 0), P(.4, 2)], boucle:false, retour:2, regulier:true};
+  const droit = parts(t, l, 30), rond = parts({...t, boucle:true}, l, 30);
+  assert.equal(droit.parts.length, 61); assert.equal(rond.parts.length, 120);
+  assert.deepEqual(droit.idees.map(i => i.texte), ['a', 'b']);
+  assert.ok(droit.parts[0][0] > .99 && droit.parts.at(-1)[1] > .99);
+});

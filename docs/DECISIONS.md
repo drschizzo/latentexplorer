@@ -39,6 +39,17 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   dédoublés et visage délavé.
 - Une piste : SeedVR2, un agrandisseur dédié déjà prévu par mflux, à télécharger.
 
+## La vidéo
+
+- **En HD, seules des images clés passent par FLUX.2 klein.** Toutes les redessiner prendrait 5 à 30 s chacune et
+  scintillerait : l'écart entre deux images voisines passe de 3,2 à 5 sur 255. Entre deux clés, on ajoute leurs détails
+  aux images du petit modèle.
+- **Les clés suivent le changement réel de l'image**, pas celui des parts : une image bascule souvent en une demi-seconde.
+  Avec des clés régulières, l'ancien motif restait en filigrane dans le nouveau.
+- **Un détail ne s'applique que là où l'image ressemble encore à sa clé**, pour la même raison.
+- **On ne garde que les détails fins.** Le grand modèle repeignait un ciel crème en bleu d'une clé à l'autre : le film sautait.
+- **Pas de 1536 en vidéo** : environ 95 s par clé, soit près d'une demi-heure pour trois secondes.
+
 ## La vitesse
 
 - GPU 62 à 70 ms par image, Neural Engine 74 à 80 ms, mais plus rapide si une autre application occupe le GPU.

@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from latent import session as s  # noqa: E402
+from latent.film import Film  # noqa: E402
 
 
 class FauxPeintre:
@@ -62,7 +63,8 @@ class TestSession(unittest.IsolatedAsyncioTestCase):
         pret = asyncio.get_running_loop().create_future()
         pret.set_result(self.p)
         self.fil = ThreadPoolExecutor(1)
-        self.tache = asyncio.create_task(s.Session(self.ws, pret, self.a, self.fil).suit())
+        self.film = Film(pret, self.a, self.fil)
+        self.tache = asyncio.create_task(s.Session(self.ws, pret, self.a, self.fil, self.film).suit())
 
     async def asyncTearDown(self):
         self.ws.entrants.put_nowait(None)

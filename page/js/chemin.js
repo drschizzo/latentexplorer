@@ -108,3 +108,12 @@ export function propose(idees, hybrides, hasard = Math.random) {
   }
   return points;
 }
+
+// Le trajet image par image, pour la vidéo : la part de chaque idée, et les seules idées qui servent.
+// La dernière image d'une boucle n'est pas répétée : la vidéo s'enchaîne sans à-coup.
+export function parts(trajet, idees, ips) {
+  const lieu = chemin(trajet, trajet.regulier ? idees : null), n = Math.max(1, Math.round(duree(trajet)*ips) + (trajet.boucle ? 0 : 1));
+  const tout = Array.from({length:n}, (_,k) => poids(idees, lieu(k/ips)).map(w => w > .004 ? Math.round(w*1000)/1000 : 0));
+  const utiles = idees.map((_,i) => i).filter(i => tout.some(l => l[i]));
+  return {idees:utiles.map(i => { const {texte, graine, u, v} = idees[i]; return {texte:texte.trim(), graine, u, v}; }), parts:tout.map(l => utiles.map(i => l[i]))};
+}

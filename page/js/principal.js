@@ -2,6 +2,7 @@
 import './carte.js';
 import './versions.js';
 import './montage.js';
+import './film.js';
 import './idees.js';
 import './bibliotheque.js';
 import './visionneuse.js';

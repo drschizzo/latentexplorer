@@ -1,0 +1,125 @@
+"""L'export en vidéo, avec de faux modèles et le vrai ffmpeg."""
+
+import asyncio
+import subprocess
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from latent.film import Film, compose, ffmpeg, place_cles, sans_teinte  # noqa: E402
+
+
+class FauxPeintre:
+    def __init__(self):
+        self.vus = []
+
+    def dessine(self, etat, cote):
+        self.vus.append([i["poids"] for i in etat["idees"]])
+        gris = round(200 * next((i["poids"] for i in etat["idees"] if i["texte"] == "b"), 0))
+        return np.full((cote, cote, 4), gris, np.uint8).tobytes(), 1.0
+
+
+class FauxAffineur:
+    """Ajoute un damier de ±40."""
+
+    def __init__(self, attente=0.0):
+        self.vus, self.attente = [], attente
+
+    async def rend(self, pixels, source, cote, avance):
+        await asyncio.sleep(self.attente)
+        self.vus.append((source, cote))
+        gris = np.frombuffer(pixels, np.uint8).reshape(source, source, 4)[..., 0].mean()
+        damier = np.indices((cote, cote)).sum(0) % 2 * 80 - 40
+        return np.repeat((gris + damier).clip(0, 255).astype(np.uint8)[..., None], 4, 2).tobytes()
+
+
+@unittest.skipUnless(ffmpeg(), "sans ffmpeg")
+class TestFilm(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.dossier, self.p, self.a, self.recus = Path(self.temp.name), FauxPeintre(), FauxAffineur(), []
+        pret = asyncio.get_running_loop().create_future()
+        pret.set_result(self.p)
+        self.fil = ThreadPoolExecutor(1)
+        self.film = Film(pret, self.a, self.fil, self.dossier)
+
+        async def ecoute(m):
+            self.recus.append(m["film"])
+
+        self.film.auditeurs.add(ecoute)
+
+    async def asyncTearDown(self):
+        await self.film.ferme()
+        self.fil.shutdown()
+        self.temp.cleanup()
+
+    def demande(self, parts, hd=False, cote=512):
+        idees = [{"texte": t, "graine": 1, "u": 0, "v": 0} for t in "ab"]
+        return {"cote": cote, "ips": 30, "variete": 0.4, "derive": 0.2, "idees": idees, "parts": parts, "hd": hd}
+
+    def images(self):
+        chemin = self.dossier / self.recus[-1]["nom"]
+        brut = subprocess.run([ffmpeg(), "-v", "error", "-i", chemin, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True)
+        cote = int(chemin.stem.split("-hd")[0].rsplit("-", 1)[1])
+        return np.frombuffer(brut.stdout, np.uint8).reshape(-1, cote * cote * 3)
+
+    def gris(self):
+        return self.images().mean(1)
+
+    def ecart_type(self):
+        return self.images().std(1).min()
+
+    async def test_simple(self):
+        self.film.lance(self.demande([[1, 0], [0.5, 0.5], [0.5, 0.5], [0, 1]]))
+        await self.film.tache
+        self.assertEqual(self.recus[-1]["etat"], "fini")
+        np.testing.assert_allclose(self.gris(), [0, 100, 100, 200], atol=3)
+        self.assertEqual(self.p.vus, [[1], [0.5, 0.5], [1]])  # la pause n'est pas redessinée
+        self.assertEqual(self.a.vus, [])
+
+    async def test_hd_seulement_aux_cles(self):
+        parts = [[0.7 - k / 16, 0.3 + k / 16] for k in range(9)]
+        self.film.lance(self.demande(parts, True, 1024))
+        await self.film.tache
+        np.testing.assert_allclose(self.gris(), [60 + 12.5 * k for k in range(9)], atol=3)
+        self.assertGreater(self.ecart_type(), 30)
+        self.assertEqual(self.a.vus, [(256, 512), (512, 1024)] * 9)  # 12 ou 13 de changement par image : toutes sont des clés
+
+    async def test_cles_selon_le_changement(self):
+        self.assertEqual(place_cles(np.zeros(5)), [0, 4])
+        self.assertEqual(place_cles(np.arange(13.0)), [0, 12])
+        self.assertEqual(place_cles(np.array([0, 0, 0, 10, 20, 30, 30, 30])), [0, 3, 4, 5, 7])
+
+    async def test_un_detail_perime_ne_reste_pas(self):
+        noir, blanc = np.zeros((256, 256, 3), np.uint8), np.full((256, 256, 3), 200, np.uint8)
+        da, db = np.full((256, 256, 3), 30.0), np.zeros((256, 256, 3))
+        self.assertEqual(compose(blanc, noir, blanc, da, db, 0.1, 256)[0], 200)
+
+    async def test_une_teinte_n_est_pas_un_detail(self):
+        teinte, fin = np.full((512, 512, 3), 30, np.float32), np.random.default_rng(1).normal(0, 20, (512, 512, 3)).astype(np.float32)
+        np.testing.assert_allclose(sans_teinte(teinte + fin), fin, atol=3)
+
+    async def test_interrompre_ne_laisse_rien(self):
+        self.a.attente = 5
+        self.film.lance(self.demande([[1, 0], [0, 1]], True))
+        await asyncio.sleep(0.4)
+        self.film.arrete()
+        await asyncio.wait([self.film.tache])
+        self.assertEqual((self.recus[-1]["etat"], list(self.dossier.iterdir())), ("arrete", []))
+
+    async def test_reglages_refuses(self):
+        erreurs, sys.stderr = sys.stderr, open("/dev/null", "w")
+        self.film.lance(self.demande([[1, 0]], cote=333))
+        await self.film.tache
+        sys.stderr.close()
+        sys.stderr = erreurs
+        self.assertEqual((self.recus[-1]["etat"], list(self.dossier.iterdir())), ("rate", []))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -5,6 +5,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 PAGE = RACINE / "page"
 DONNEES = RACINE / "donnees"
+FILMS = RACINE / "films"  # les vidéos exportées, hors du dépôt
 # Hors du dépôt : voir « Installer » dans README.md.
 MODELE = RACINE / "modele"
 AFFINEUR = RACINE / "affineur"

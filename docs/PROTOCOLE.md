@@ -18,6 +18,8 @@ WebSocket `/ws`. La page envoie du JSON ; le serveur répond en JSON pour les no
 | `{genre:"vignettes", id, lot:[scène…]}` | Dessine en 128, dans l'ordre, quand rien ne bouge. Remplace le lot précédent ; 200 au plus. |
 | `{genre:"hd", id, cote}` | Affine l'image `id` jusqu'à 512, 1024 ou 1536, en passant par les tailles qui manquent. Ignoré si `id` n'est plus la dernière. |
 | `{genre:"stop"}` | Interrompt la HD. |
+| `{genre:"film", cote, ips, hd, variete, derive, idees, parts}` | Exporte un trajet : `cote` 256, 512 ou 1024, `ips` 24 ou 30, `idees` sans leur `poids`, `parts` leur part image par image. Ignoré si un export est en cours. |
+| `{genre:"film_stop"}` | Interrompt l'export. |
 
 ## Du serveur
 
@@ -25,7 +27,8 @@ En JSON :
 
 | Message | Sens |
 | --- | --- |
-| `{pret, hd}` | Le modèle est chargé ; `pret` nomme le moteur, `hd` les tailles possibles (vide sans rendu HD). |
+| `{pret, hd, film}` | Le modèle est chargé ; `pret` nomme le moteur, `hd` les tailles possibles (vide sans rendu HD), `film` si ffmpeg est là. |
+| `{film:{etat, …}}` | L'export : `cours` (`part` de 0 à 1, `reste` en secondes ou nul), `fini` (`nom`, servi sous `/films/`, et `poids` en octets), `arrete`, `rate` (`raison`). Envoyé aussi à une page qui arrive. |
 | `{avance:id, cote, part}` | Avancement du rendu, de 0 à 1. |
 | `{hd_rate:id}` | Le rendu HD a échoué. |
 | `{erreur}` | À afficher tel quel. |

@@ -99,3 +99,13 @@ h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
 .carte:focus-visible, #image:focus-visible { outline-offset:-3px; }
 @media (max-width:760px) { body { height:auto; grid-template-columns:minmax(0,1fr); } aside { order:-1; overflow:visible; } .cartes { grid-template-rows:auto auto; } .carte { height:60vh; } }
 @media (prefers-reduced-motion:reduce) { .vignette canvas { transition:none; } }
+
+/* L'export en vidéo */
+#film { width:min(560px,94vw); max-height:92dvh; padding:0; border:1px solid var(--trait); border-radius:10px; background:var(--fond); color:var(--texte); }
+#film::backdrop { background:#000a; }
+#film .tete h2 { flex:1; } #film .corps > p { margin:0; color:var(--doux); } #film label.c { white-space:normal; }
+#film select { font:inherit; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 10px; min-width:0; }
+#film progress { width:100%; accent-color:var(--vif); }
+#film-fini { display:grid; gap:12px; justify-items:start; } #film-fini[hidden] { display:none; }
+#film video { width:100%; aspect-ratio:1; max-height:50dvh; background:#000; border-radius:6px; }
+a.b { color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 12px; text-decoration:none; }
