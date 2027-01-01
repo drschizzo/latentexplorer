@@ -1,4 +1,4 @@
-# Bibliothèque d'idées. « nom français | prompt anglais », par catégorie. Après une modification : .venv/bin/python bibliotheque.py
+# Bibliothèque d'idées. « nom français | prompt anglais », par catégorie. Après une modification : .venv/bin/python outils/bibliotheque.py
 ## Fractales et géométrie
 Mandelbrot doré | mandelbrot set fractal, gold and deep blue, intricate spirals
 Julia électrique | julia set fractal, electric purple and cyan glow on black

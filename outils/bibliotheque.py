@@ -1,19 +1,22 @@
 """Dessine une vignette par idée de idees.txt, et écrit ce que lit la page : bibliotheque.json et bibliotheque.jpg."""
 
 import json
+import sys
 from pathlib import Path
 
 import torch
 from PIL import Image
 
-from serveur import ICI, Peintre
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from latent.chemins import DONNEES, MODELE  # noqa: E402
+from latent.peintre import Peintre  # noqa: E402
 
 COLONNES, TAILLE = 12, 128
 
 
 def lit() -> tuple[list[dict], list[dict]]:
     idees, voyages, categorie = [], [], ""
-    for ligne in (ICI / "idees.txt").read_text().splitlines():
+    for ligne in (DONNEES / "idees.txt").read_text().splitlines():
         if ligne.startswith("## "):
             categorie = ligne[3:].strip()
         elif "|" in ligne and not ligne.startswith("#"):
@@ -33,7 +36,7 @@ def lit() -> tuple[list[dict], list[dict]]:
 
 def main() -> None:
     idees, voyages = lit()
-    peintre = Peintre(ICI / "modele", True)
+    peintre = Peintre(MODELE, True)
     planche = Image.new("RGB", (COLONNES * TAILLE, -(-len(idees) // COLONNES) * TAILLE))
     for n, i in enumerate(idees):
         # Les réglages par défaut de la page, graine 1 : la vignette montre ce qu'on obtient en cliquant.
@@ -41,8 +44,8 @@ def main() -> None:
         pixels, _ = peintre.dessine(e, [0, 0, 0], TAILLE)
         vignette = Image.frombytes("RGBA", (TAILLE, TAILLE), pixels).convert("RGB")
         planche.paste(vignette, (n % COLONNES * TAILLE, n // COLONNES * TAILLE))
-    planche.save(ICI / "bibliotheque.jpg", quality=88)
-    (ICI / "bibliotheque.json").write_text(json.dumps({"colonnes": COLONNES, "idees": idees, "voyages": voyages}, ensure_ascii=False))
+    planche.save(DONNEES / "bibliotheque.jpg", quality=88)
+    (DONNEES / "bibliotheque.json").write_text(json.dumps({"colonnes": COLONNES, "idees": idees, "voyages": voyages}, ensure_ascii=False))
     print(len(idees), "idées,", len(voyages), "voyages")
 
 

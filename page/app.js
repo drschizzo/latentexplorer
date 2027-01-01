@@ -1,105 +1,3 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Explorateur latent</title>
-<style>
-  :root { color-scheme: dark; --fond:#191a1a; --plan:#232524; --trait:#3b3e3c; --texte:#eceeea; --doux:#a3a8a2; --vif:#ffd84a; }
-  * { box-sizing:border-box; }
-  body { margin:0; height:100dvh; background:var(--fond); color:var(--texte); font:15px/1.45 "Avenir Next",Avenir,"Segoe UI",sans-serif;
-         display:grid; grid-template-columns:minmax(0,1fr) clamp(320px,34vw,512px); }
-  .cartes { display:grid; grid-template-rows:minmax(0,1fr) auto; min-height:0; min-width:0; }
-  .cartes section { display:grid; grid-template-rows:auto 1fr; min-height:0; min-width:0; }
-  .titre { display:flex; align-items:baseline; gap:12px; padding:8px 14px; }
-  .titre h2 { margin:0; } .titre p { margin:0; color:var(--doux); font-size:13px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #planche { display:grid; gap:3px; }
-  #planche button { display:block; padding:0; border:0; background:var(--plan); cursor:pointer; position:relative; aspect-ratio:1; }
-  #planche canvas { display:block; width:100%; height:100%; }
-  #planche button:hover::after { content:""; position:absolute; inset:0; border:2px solid var(--texte); }
-  #planche button[aria-pressed=true]::after { content:""; position:absolute; inset:0; border:4px solid var(--vif); }
-  .carte { position:relative; overflow:hidden; background:var(--plan); cursor:grab; touch-action:none; user-select:none; }
-  .carte:active { cursor:grabbing; }
-  .carte canvas.fils { pointer-events:none; }
-  .carte.tourne .fond { opacity:.3; }
-  .carte.promene .fond { opacity:.06; }
-  #profondeur { position:absolute; right:6px; top:50%; height:46%; width:22px; transform:translateY(-50%); writing-mode:vertical-lr; z-index:400; cursor:ns-resize; }
-  .carte canvas { position:absolute; inset:0; width:100%; height:100%; transition:opacity .2s; }
-  .idee { position:absolute; left:0; top:0; width:max-content; max-width:190px; padding:0 6px; border:solid transparent; border-width:5px 4px; border-radius:6px; background:#191a1ae0;
-          color:var(--texte); font:inherit; font-size:13px; line-height:1.3; text-align:left; cursor:grab; touch-action:none;
-          display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .idee:active { cursor:grabbing; }
-  .viseur { position:absolute; width:30px; height:30px; margin:-15px; border:3px solid var(--vif); border-radius:50%;
-            box-shadow:0 0 0 2px #000a, inset 0 0 0 2px #000a; cursor:move; z-index:300; }
-  aside { overflow-y:auto; display:flex; flex-direction:column; }
-  #image { position:sticky; top:0; z-index:1; flex:none; display:block; width:100%; aspect-ratio:1; background:var(--plan); cursor:move; touch-action:none; }
-  .corps { padding:16px 20px 24px; display:grid; gap:18px; }
-  .aide { margin:0; color:var(--doux); font-size:13px; }
-  .rang { display:flex; gap:8px; flex-wrap:wrap; }
-  button.b { font:inherit; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 12px; cursor:pointer; }
-  button.b:hover { border-color:var(--doux); }
-  button.b[aria-pressed=true] { background:var(--vif); border-color:var(--vif); color:#191a1a; }
-  label.g { display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:center; }
-  input[type=range] { accent-color:var(--vif); width:100%; }
-  h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
-  .liste { list-style:none; margin:0 0 10px; padding:0; display:grid; gap:6px; }
-  .liste li { display:grid; grid-template-columns:1fr auto; gap:6px; }
-  .liste input { min-width:0; font:inherit; font-size:14px; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 10px; }
-  .liste .b { padding:7px 11px; }
-  #biblio { width:min(1180px,94vw); height:min(900px,92dvh); max-width:none; max-height:none; padding:0; border:1px solid var(--trait); border-radius:10px; background:var(--fond); color:var(--texte); overflow:hidden; }
-  #biblio[open] { display:grid; grid-template-rows:auto 1fr; }
-  #biblio::backdrop { background:#000a; }
-  .tete { display:flex; align-items:center; gap:10px; padding:12px 18px; border-bottom:1px solid var(--trait); }
-  .tete h2 { margin:0; font-size:17px; } .tete p { margin:0; flex:1; color:var(--doux); font-size:13px; }
-  #rayons { overflow-y:auto; padding:4px 18px 24px; }
-  #rayons h3 { font-size:15px; font-weight:600; margin:20px 0 8px; }
-  .etagere { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:10px 8px; }
-  .etagere.v { grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
-  .livre { display:block; padding:0; border:0; background:none; color:var(--texte); font:inherit; font-size:13px; line-height:1.25; text-align:left; cursor:pointer; position:relative; }
-  .livre i { display:block; aspect-ratio:1; border-radius:4px; background-image:url(bibliotheque.jpg); background-color:var(--plan); }
-  .livre span { display:block; padding-top:4px; }
-  .livre:hover i { filter:brightness(1.2); }
-  .livre[aria-pressed=true] i { box-shadow:0 0 0 3px var(--vif); }
-  .livre[aria-pressed=true] span { color:var(--vif); }
-  .livre div { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; border-radius:4px; overflow:hidden; } .livre div i { border-radius:0; }
-  #etat { font-size:13px; color:var(--doux); font-variant-numeric:tabular-nums; min-height:1.45em; }
-  :focus-visible { outline:2px solid var(--vif); outline-offset:2px; }
-  .carte:focus-visible, #image:focus-visible { outline-offset:-3px; }
-  @media (max-width:760px) { body { height:auto; grid-template-columns:1fr; } aside { order:-1; overflow:visible; } .cartes { grid-template-rows:auto auto; } .carte { height:60vh; } }
-  @media (prefers-reduced-motion:reduce) { .carte canvas { transition:none; } }
-</style>
-</head>
-<body>
-<main class="cartes">
-  <section>
-    <div class="titre"><h2>Carte des idées</h2><p>Glissez pour tourner, molette pour avancer, cliquez pour aller à un point.</p><button class="b" id="repartir">Répartir en 3D</button></div>
-    <div class="carte" id="carte" tabindex="0" role="application" aria-label="Coupe de l’espace des idées. Flèches pour se déplacer, page haut et bas pour la profondeur, majuscule et flèches pour tourner."><canvas class="fond"></canvas><canvas class="fils"></canvas><div class="viseur"></div><input type="range" id="profondeur" min="-0.8" max="0.8" step="0.005" aria-label="Profondeur de la coupe"></div>
-  </section>
-  <section>
-    <div class="titre"><h2>Versions</h2><p id="sujet"></p><button class="b" id="autres">D’autres versions</button></div>
-    <div id="planche"></div>
-  </section>
-</main>
-<aside>
-  <canvas id="image" width="256" height="256" tabindex="0" aria-label="Image courante. Glisser, ou flèches, pour dériver."></canvas>
-  <div class="corps">
-    <div id="etat" role="status">Chargement du modèle…</div>
-    <p class="aide">Choisissez une version pour chaque idée, puis voyagez entre elles sur la carte. Glisser sur l’image fait dériver l’idée la plus proche.</p>
-    <div class="rang">
-      <button class="b" id="promenade" aria-pressed="false">Promenade</button>
-      <button class="b" id="hd" aria-pressed="true" hidden>HD à l’arrêt</button>
-      <button class="b" id="png">Enregistrer l’image</button>
-    </div>
-    <label class="g">Variété <input type="range" id="variete" min="0" max="1" step="0.01"></label>
-    <label class="g">Force de la dérive <input type="range" id="derive" min="0" max="1.1" step="0.01"></label>
-    <section><h2>Idées, en anglais</h2><ul class="liste" id="liste"></ul><div class="rang"><button class="b" id="ajout">Ajouter une idée</button><button class="b" id="ouvre" hidden>Bibliothèque</button><button class="b" id="surprise" hidden>Surprends-moi</button><button class="b" id="retour" hidden>Carte précédente</button></div></section>
-  </div>
-</aside>
-<dialog id="biblio" aria-labelledby="t-biblio">
-  <div class="tete"><h2 id="t-biblio">Bibliothèque</h2><p>Un voyage remplace la carte. Une idée s’y ajoute ; un second clic la retire.</p><button class="b" id="ferme">Fermer</button></div>
-  <div id="rayons"></div>
-</dialog>
-<script>
 const $ = s => document.querySelector(s), image = $('#image'), ci = image.getContext('2d'), carte = $('#carte'), fond = carte.querySelector('.fond'), cf = fond.getContext('2d'), fils = carte.querySelector('.fils'), ct = fils.getContext('2d');
 const PENTE = 4, planche = $('#planche'), CLE = 'explorateur-latent', borne = (v,a,b) => Math.min(b, Math.max(a, v));
 const DEPART = { hd:true, variete:.4, derive:.2, idees:[
@@ -395,7 +293,7 @@ function livre(nom, contenu, clic) {
 function rayon(titre, livres, classe = '') {
   const h = document.createElement('h3'), d = document.createElement('div'); h.textContent = titre; d.className = 'etagere ' + classe; d.append(...livres); $('#rayons').append(h, d);
 }
-fetch('bibliotheque.json').then(r => r.ok ? r.json() : null).then(b => {
+fetch('donnees/bibliotheque.json').then(r => r.ok ? r.json() : null).then(b => {
   if (!b) return;
   biblio = b;
   rayon('Voyages', b.voyages.map(v => { const d = document.createElement('div'); d.append(...v.idees.map(vignette)); return livre(v.nom, d, () => { remplace(v.idees); $('#biblio').close(); }); }), 'v');
@@ -419,6 +317,3 @@ $('#retour').hidden = !e.avant;
 monte(); suit();
 new ResizeObserver(() => { if (borne(Math.floor(planche.clientWidth/92), 3, 14) !== colonnes) montePlanche(); place(); coupePerimee(); }).observe(carte);
 connecte();
-</script>
-</body>
-</html>

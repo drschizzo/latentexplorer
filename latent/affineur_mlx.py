@@ -1,4 +1,4 @@
-"""Rendu HD : redessine une image 256x256 en 512x512 avec FLUX.2 klein. Lancé par serveur.py, dans son propre environnement.
+"""Rendu HD : redessine une image 256x256 en 512x512 avec FLUX.2 klein. Lancé par affineur.py, dans son propre environnement.
 
 On lui montre l'image et on lui demande de la restaurer, sans dire ce qu'elle représente : il garde la personne, la pose
 et les hybrides. Partir de l'image bruitée avec le prompt, l'autre méthode, change la personne.
@@ -45,7 +45,7 @@ class Veilleur:
 
 
 def main() -> None:
-    modele = Flux2KleinEdit(model_path=str(Path(__file__).with_name("affineur")))
+    modele = Flux2KleinEdit(model_path=str(Path(__file__).resolve().parent.parent / "affineur"))
     # La consigne ne change jamais : on l'encode une fois, puis on libère l'encodeur de texte (2 Go).
     encodee = modele._encode_prompt_pair(prompt=CONSIGNE, negative_prompt=" ", guidance=1.0)
     mx.eval([x for x in encodee if x is not None])

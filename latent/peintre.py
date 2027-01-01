@@ -1,0 +1,147 @@
+"""Du mélange d'idées à l'image : textes encodés, bruits de départ, et passage dans le modèle."""
+
+import math
+import time
+from functools import lru_cache
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+from tiny_image_gen import flow
+from tiny_image_gen.engine import Engine
+from tiny_image_gen.model import TextKV
+from tiny_image_gen.sample import Generator
+
+INDIVIDU = 0.7  # ce que « variété » = 1 ajoute au texte encodé, en écarts-types
+PENTE = 4.0  # plus c'est haut, plus chaque idée garde un territoire net autour d'elle ; page.html a la même
+
+
+def hasard(graine: int, *forme: int) -> torch.Tensor:
+    return torch.randn(*forme, generator=torch.Generator().manual_seed(graine))
+
+
+def motif(graine: int, points: int) -> torch.Tensor:
+    """Un bruit lisse dans l'espace : c'est ce qui déplace la composition et la lumière."""
+    x = F.interpolate(hasard(graine, 1, 128, points, points), size=16, mode="bicubic", align_corners=True)
+    return x / x.std()
+
+
+@lru_cache(256)
+def base(graine: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """Le bruit de départ et quatre directions de dérive : deux par axe."""
+    g = 1000 * graine
+    return hasard(graine, 1, 128, 16, 16), torch.cat([motif(g + 11, 3), motif(g + 12, 6), motif(g + 13, 3), motif(g + 14, 6)])
+
+
+def bruit(graine: int, u: float, v: float, force: float) -> torch.Tensor:
+    """La dérive (u, v) tourne sur un tore : amplitude constante, donc on peut glisser sans fin sans casser l'image."""
+    z, d = base(graine)
+    poids = torch.tensor([math.cos(u), math.sin(u), math.cos(v), math.sin(v)]) / math.sqrt(2)
+    return z + force * torch.einsum("i,ichw->chw", poids, d)[None]
+
+
+def poids(idees: list[dict], point: list[float]) -> list[float]:
+    w = [(sum((i[a] - p) ** 2 for a, p in zip("xyz", point)) + 1e-5) ** (-PENTE / 2) for i in idees]
+    total = sum(w)
+    return [p / total for p in w]
+
+
+class Peintre:
+    """Le modèle, et ce qu'il faut pour lui faire dessiner un mélange d'idées. Un seul fil doit l'utiliser."""
+
+    def __init__(self, modele: Path, gpu: bool):
+        self.g = Generator.load(modele, device="mps" if gpu else None)
+        self.textes: dict[tuple[str, int], TextKV] = {}
+        self.ids: dict[str, list[int]] = {}
+        self.ecarts: dict[int, tuple] = {}
+        self.echelles: dict[tuple[str, int], tuple[float, float]] = {}
+        self.dessine({"idees": [{"texte": "", "x": 0, "y": 0, "z": 0, "graine": 0, "u": 0, "v": 0}], "variete": 1, "derive": 0}, [0, 0, 0])
+
+    def jetons(self, texte: str) -> list[int]:
+        if texte not in self.ids:
+            if len(self.ids) > 5000:
+                self.ids.clear()
+            self.ids[texte] = self.g.tokenizer(texte, truncation=True, max_length=128)["input_ids"]
+        return self.ids[texte]
+
+    def encode(self, texte: str, longueur: int) -> TextKV:
+        cle = (texte, longueur)
+        if cle not in self.textes:
+            if len(self.textes) >= 400:
+                self.textes.pop(next(iter(self.textes)))
+            jetons = self.jetons(texte)
+            ids = torch.tensor([jetons + [0] * (longueur - len(jetons))])
+            masque = (torch.arange(longueur) < len(jetons))[None]
+            self.textes[cle] = self.g.model.encode_text(ids.to(self.g.device), masque.to(self.g.device))
+        return self.textes[cle]
+
+    def ecart(self, graine: int, modele: TextKV) -> tuple[torch.Tensor, torch.Tensor]:
+        """Ce qui distingue une version d'une autre. Avec ce modèle distillé, changer le seul bruit de départ redonne
+        presque la même image ; décaler un peu le texte encodé donne un autre individu."""
+        if graine not in self.ecarts:
+            if len(self.ecarts) >= 128:
+                self.ecarts.pop(next(iter(self.ecarts)))
+            forme = (*modele.k.shape[:3], 128, modele.k.shape[4])
+            # Tirés pour la longueur maximale : la version reste la même quand le texte s'allonge.
+            self.ecarts[graine] = tuple(hasard(1000 * graine + n, *forme).to(modele.k.device, modele.k.dtype) for n in (21, 22))
+        n = modele.k.shape[3]
+        return tuple(x[..., :n, :] for x in self.ecarts[graine])
+
+    def melange(self, e: dict, point: list[float]) -> tuple[TextKV, torch.Tensor]:
+        idees = e["idees"]
+        # Même longueur pour tous les textes, pour que leur encodage ne change pas quand on en mélange d'autres.
+        plus_long = max(len(self.jetons(i["texte"])) for i in idees)
+        longueur = next(n for n in self.g.lengths if n >= plus_long)
+        garde = [(w, i) for w, i in zip(poids(idees, point), idees) if w > 0.004]
+        total = sum(w for w, _ in garde)
+        z, rms, textes = 0, 0.0, []
+        for w, i in garde:
+            w, graine, cle = w / total, int(i["graine"]), (i["texte"], longueur)
+            texte = self.encode(*cle)
+            if cle not in self.echelles:
+                self.echelles[cle] = (texte.k.float().std().item(), texte.v.float().std().item())
+            k, v = texte.k, texte.v
+            if e["variete"]:
+                (dk, dv), (ek, ev) = self.ecart(graine, texte), self.echelles[cle]
+                k, v = k + INDIVIDU * e["variete"] * ek * dk, v + INDIVIDU * e["variete"] * ev * dv
+            textes.append((w, k, v, len(self.jetons(i["texte"]))))
+            b = bruit(graine, i["u"], i["v"], e["derive"])
+            z = z + w * b
+            rms += w * b.square().mean().sqrt().item()
+        # La moyenne de deux bruits est plus faible que chacun d'eux ; le modèle attend la pleine amplitude.
+        z = z * (rms / z.square().mean().sqrt().item())
+        return (self.boucle(textes, longueur) if isinstance(self.g.model, Engine) else self.cote_a_cote(textes)), z
+
+    def cote_a_cote(self, textes: list[tuple]) -> TextKV:
+        """Les textes se suivent, et chacun reçoit une part d'attention égale à son poids.
+
+        Additionner les textes mot à mot ne marche pas : dès que leurs longueurs diffèrent, le modèle lit le
+        remplissage du plus court comme des mots, et l'image casse."""
+        k = torch.cat([k[..., :n, :] for _, k, _, n in textes], 3)
+        v = torch.cat([v[..., :n, :] for _, _, v, n in textes], 3)
+        # Un masque flottant s'ajoute aux scores d'attention. Le modèle y met 1 pour l'image, d'où le 1 ici aussi.
+        masque = torch.cat([torch.full((1, n), 1 + math.log(w)) for w, _, _, n in textes], 1)
+        vide = -k.shape[3] % 32  # peu de tailles différentes : le GPU prépare un programme pour chacune
+        k, v = (F.pad(x, (0, 0, 0, vide)) for x in (k, v))
+        return TextKV(k, v, F.pad(masque, (0, vide), value=-1e4).to(k.device, k.dtype))
+
+    def boucle(self, textes: list[tuple], longueur: int) -> TextKV:
+        """Pour le Neural Engine, qui n'accepte qu'un masque tout ou rien : chaque texte se répète pour remplir la
+        longueur commune, puis on les additionne. Un peu moins fidèle."""
+        k = v = 0
+        for w, ki, vi, n in textes:
+            places = [i if i < n else 1 + (i - 1) % max(1, n - 1) for i in range(longueur)] if n > 1 else [0] * longueur
+            k, v = k + w * ki[..., places, :], v + w * vi[..., places, :]
+        return TextKV(k, v, torch.ones(1, longueur, dtype=torch.bool))
+
+    @torch.no_grad()
+    def dessine(self, e: dict, point: list[float], taille: int = 256) -> tuple[bytes, float]:
+        debut = time.perf_counter()
+        texte, z = self.melange(e, point)
+        latent = flow.sample(self.g.model, z.to(self.g.device, self.g.dtype), texte, levels=self.g.sampling["levels"])
+        image = self.g.decode(latent).cpu()
+        if taille != 256:
+            image = F.avg_pool2d(image.float(), 256 // taille).round().to(torch.uint8)
+        rgba = torch.full((taille, taille, 4), 255, dtype=torch.uint8)
+        rgba[..., :3] = image[0].permute(1, 2, 0)
+        return rgba.numpy().tobytes(), (time.perf_counter() - debut) * 1e3
