@@ -24,6 +24,12 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Un hybride est à mi-chemin de deux idées voisines** (aucune autre n'est plus près du milieu), plus un au centre.
 - **La planche des versions suit le choix, pas le déplacement**, et montre les versions sans leur dérive, pour rester stable.
 
+## La bibliothèque
+
+- **Un même cadrage pour les idées à mélanger entre elles.** Les vêtements de « Mode » sont presque tous décrits sur un
+  mannequin, en pied, sur fond gris : leurs hybrides sont de vraies pièces, un buste d'armure sur une jupe de plumes. Deux
+  cadrages différents se mélangent mal : l'escarpin et la robe de pétales donnent une fleur informe.
+
 ## Les trajets
 
 - **Rythme régulier par défaut.** À vitesse constante dans l'espace, l'image stagne près des idées et bascule au milieu. On

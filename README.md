@@ -9,7 +9,7 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
 - **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer, cmd+Z pour annuler.
 - **Vidéo** : « Exporter en vidéo » crée un MP4 du trajet en 256, 512 ou 1024, avec ou sans détails HD. Les fichiers restent
   dans `films/`.
-- **Bibliothèque** : 149 idées et 16 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :
+- **Bibliothèque** : 166 idées et 17 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :
   `.venv/bin/python outils/bibliotheque.py`.
 - **HD** : à l'arrêt, l'image est redessinée en 512. « Très haute résolution » va jusqu'à 1536.
 

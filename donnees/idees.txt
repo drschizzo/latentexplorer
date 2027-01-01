@@ -160,6 +160,24 @@ Portrait pointilliste | pointillist portrait of a man, colorful dots
 Clown triste | portrait of a sad clown, vintage oil painting
 Samouraï | samurai helmet and mask, red and black, dark background
 Visage d'eau | human face made of splashing water, dark background
+## Mode
+Robe de pétales | haute couture gown made of giant red flower petals, on a mannequin, full length, grey background
+Robe armure | fashion gown made of polished gold armor plates, on a mannequin, full length, grey background
+Robe origami | pleated origami paper dress, sharp white folds, on a mannequin, full length, grey background
+Robe de plumes | evening gown covered with blue and green feathers, on a mannequin, full length, grey background
+Robe irisée | transparent iridescent plastic dress, futuristic fashion, on a mannequin, full length, grey background
+Robe de cour | 18th century court dress, wide skirt, pink silk and lace, on a mannequin, full length, grey background
+Kimono brodé | silk kimono with embroidered flowers, black and gold, on a mannequin, full length, grey background
+Manteau de laine | oversized chunky knit dress, thick orange wool, on a mannequin, full length, grey background
+Doudoune argentée | giant puffer coat, shiny silver quilted fabric, on a mannequin, full length, grey background
+Manteau patchwork | long patchwork coat, colorful fabric squares, on a mannequin, full length, grey background
+Trench | beige trench coat with a belt, on a mannequin, full length, grey background
+Smoking | black velvet tuxedo suit, on a mannequin, full length, grey background
+Perfecto | black leather biker jacket with silver studs, on a mannequin, grey background
+Chapeau extravagant | extravagant wide hat with feathers and flowers, studio photo, grey background
+Escarpin | a single red high heel shoe, empty, side view, product photo, white background
+Basket futuriste | futuristic sneaker, neon colors, side view, studio photo, white background
+Sac à main | green leather handbag with a gold clasp, product photo, white background
 ## = Voyages
 Spirales | Galaxie spirale, Coquille d'escargot, Escalier en spirale, Spirale dorée, Ammonite, Fougère
 Sphères | Lune, Boule à facettes, Mandelbulb, Virus, Sphère de dentelle, Pissenlit
@@ -177,3 +195,4 @@ Gourmandise cosmique | Gâteau, Jupiter, Agate, Vinyle, Huile et couleurs, Boule
 Géométrie vivante | Succulente, Alvéoles, Cube de cubes, Relief de papier, Diatomées, Kaléidoscope
 Fleurs de feu | Flamme fractale, Julia électrique, Mandelbrot doré, Explosion de poudre, Dahlia, Éclipse
 Visages impossibles | Vieux pêcheur, Golem de mousse, Visage d'eau, Visage de fleurs, Portrait cubiste, Samouraï
+Défilé | Robe de pétales, Robe armure, Robe de plumes, Kimono brodé, Robe de cour, Doudoune argentée
