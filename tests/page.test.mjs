@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, tourne, vers } from '../page/js/espace.js';
-import { ajoute, chemin, duree, parts, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
+import { ajoute, chemin, duree, film, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
 import { migre, scene, e } from '../page/js/etat.js';
 
 const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
@@ -71,8 +71,10 @@ test('une scène ne contient que les idées qui comptent', () => { assert.equal(
 
 test('les images d’une vidéo : durée, boucle, idées utiles seulement', () => {
   const l = [{texte:'a', x:-.4, y:0, z:0}, {texte:'b', x:.4, y:0, z:0}, {texte:'loin', x:0, y:40, z:0}], t = {points:[P(-.4, 0), P(.4, 2)], boucle:false, retour:2, regulier:true};
-  const droit = parts(t, l, 30), rond = parts({...t, boucle:true}, l, 30);
-  assert.equal(droit.parts.length, 61); assert.equal(rond.parts.length, 120);
+  const droit = film(t, l, 30), rond = film({...t, boucle:true}, l, 30);
+  assert.deepEqual([droit.images, droit.parts.length, rond.images, rond.parts.length], [61, 61, 120, 121]);
+  assert.deepEqual(droit.arcs, [[0, 60, true, true]]); assert.deepEqual(rond.arcs, [[0, 60, false, false], [60, 120, false, false]]);
+  assert.deepEqual(film({...t, regulier:false}, l, 30).arcs, []);
   assert.deepEqual(droit.idees.map(i => i.texte), ['a', 'b']);
   assert.ok(droit.parts[0][0] > .99 && droit.parts.at(-1)[1] > .99);
 });

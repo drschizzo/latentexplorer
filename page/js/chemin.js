@@ -109,11 +109,16 @@ export function propose(idees, hybrides, hasard = Math.random) {
   return points;
 }
 
-// Le trajet image par image, pour la vidéo : la part de chaque idée, et les seules idées qui servent.
-// La dernière image d'une boucle n'est pas répétée : la vidéo s'enchaîne sans à-coup.
-export function parts(trajet, idees, ips) {
-  const lieu = chemin(trajet, trajet.regulier ? idees : null), n = Math.max(1, Math.round(duree(trajet)*ips) + (trajet.boucle ? 0 : 1));
-  const tout = Array.from({length:n}, (_,k) => poids(idees, lieu(k/ips)).map(w => w > .004 ? Math.round(w*1000)/1000 : 0));
-  const utiles = idees.map((_,i) => i).filter(i => tout.some(l => l[i]));
-  return {idees:utiles.map(i => { const {texte, graine, u, v} = idees[i]; return {texte:texte.trim(), graine, u, v}; }), parts:tout.map(l => utiles.map(i => l[i]))};
+// Le trajet pour la vidéo : la part de chaque idée, à chaque image, et les seules idées qui servent. `images` est le
+// nombre d'images du film : une boucle a une ligne de plus, le retour au départ, qu'on ne filme pas deux fois.
+// `arcs` (rythme régulier) : entre quelles images le serveur peut répartir le mouvement, et si on y part ou arrive à l'arrêt.
+export function film(trajet, idees, ips) {
+  const {points, boucle, regulier} = trajet, lieu = chemin(trajet, regulier ? idees : null), images = Math.max(1, Math.round(duree(trajet)*ips) + (boucle ? 0 : 1));
+  const tout = Array.from({length:images + (boucle ? 1 : 0)}, (_,k) => poids(idees, lieu(k/ips)).map(w => w > .004 ? Math.round(w*1e5)/1e5 : 0));
+  const utiles = idees.map((_,i) => i).filter(i => tout.some(l => l[i])), n = points.length;
+  const arcs = !regulier || n < 2 ? [] : points.slice(0, boucle ? n : n-1).map((p,k) => {
+    const q = points[(k+1)%n];
+    return [depart(p)*ips, (k+1 < n ? q.t : duree(trajet))*ips, !!p.pause || (!boucle && k === 0), !!q.pause || (!boucle && k === n-2)];
+  });
+  return {images, arcs, idees:utiles.map(i => { const {texte, graine, u, v} = idees[i]; return {texte:texte.trim(), graine, u, v}; }), parts:tout.map(l => utiles.map(i => l[i]))};
 }

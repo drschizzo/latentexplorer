@@ -46,8 +46,14 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   aux images du petit modèle.
 - **Les clés suivent le changement réel de l'image**, pas celui des parts : une image bascule souvent en une demi-seconde.
   Avec des clés régulières, l'ancien motif restait en filigrane dans le nouveau.
-- **Un détail ne s'applique que là où l'image ressemble encore à sa clé**, pour la même raison.
+- **Un détail ne s'applique que là où l'image ressemble encore à sa clé**, pour la même raison. Avec une
+  `TOLERANCE` de 24, le fondu se concentre entre deux clés et l'image palpite ; 48 réduit l'effet de près de moitié.
 - **On ne garde que les détails fins.** Le grand modèle repeignait un ciel crème en bleu d'une clé à l'autre : le film sautait.
+- **Le rythme se règle sur les images, pas sur les parts.** L'image ne saute jamais vraiment : un intervalle brusque,
+  coupé en 16, change par petits pas égaux. Mais pour une même variation des parts, elle se transforme jusqu'à quatre fois
+  plus vite par endroits. On dessine donc d'abord une image sur trois pour mesurer, puis on filme à vitesse de changement
+  constante entre deux points de passage, dont les heures ne bougent pas. Sur un trajet réel, le pire écart entre deux
+  images passe de 5,0 à 2,7 sur 255, et de 8,3 à 4,2 en HD.
 - **Pas de 1536 en vidéo** : environ 95 s par clé, soit près d'une demi-heure pour trois secondes.
 
 ## La vitesse

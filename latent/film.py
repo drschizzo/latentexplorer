@@ -6,6 +6,7 @@ modèle (5 à 30 s chacune) ; entre deux clés, leurs détails s'ajoutent aux im
 
 import asyncio
 import contextlib
+import math
 import os
 import shutil
 import tempfile
@@ -22,10 +23,11 @@ from .affineur import Affineur
 from .chemins import FILMS
 
 COTES = (256, 512, 1024)
-CADENCES = (24, 30)
-IMAGES_MAX = 30 * 600
+CADENCES = (24, 30, 60)
+IMAGES_MAX = 60 * 600
+PAS_MESURE = 3  # images entre deux mesures du changement, avant de filmer
 PAS_CLE = 12  # écart moyen par pixel, sur 255, entre deux images clés
-TOLERANCE = 24  # écart au-delà duquel un détail ne correspond plus à l'image
+TOLERANCE = 48  # écart au-delà duquel un détail ne correspond plus à l'image ; plus bas, le fondu entre clés palpite
 # Lancé par double-clic, le serveur n'a pas le PATH du terminal.
 AILLEURS = ("/opt/homebrew/bin", "/usr/local/bin", "~/miniconda3/bin", "~/opt/miniconda3/bin")
 
@@ -46,6 +48,27 @@ def agrandit(image: np.ndarray, cote: int) -> np.ndarray:
 
 def octets(image: np.ndarray) -> bytes:
     return np.clip(image + 0.5, 0, 255).astype(np.uint8).tobytes()
+
+
+def repartit(n: int, arcs: list, mesures: list[int], cumul: list[float]) -> np.ndarray:
+    """Où en est le trajet à chaque image, pour que l'image change à vitesse constante entre deux points de passage.
+
+    Les parts régulières ne suffisent pas : par endroits, la même variation transforme l'image quatre fois plus vite."""
+    lieux = np.arange(n, dtype=float)
+    cumul = np.array(cumul) + 1e-3 * np.array(mesures)  # toujours croissant, même si rien ne change
+    for debut, fin, calme_debut, calme_fin in arcs:
+        k = np.arange(math.ceil(debut), min(math.floor(fin), n - 1) + 1)
+        s = (k - debut) / max(fin - debut, 1e-6)
+        # Partir de l'arrêt et y revenir en douceur : les mêmes courbes que `elan`, dans chemin.js.
+        if calme_debut and calme_fin:
+            s = s * s * (3 - 2 * s)
+        elif calme_debut:
+            s = s * s * (2 - s)
+        elif calme_fin:
+            s = s + s * s - s**3
+        a, b = np.interp([debut, fin], mesures, cumul)
+        lieux[k] = np.interp(a + s * (b - a), cumul, mesures)
+    return lieux
 
 
 def place_cles(cumul: np.ndarray) -> list[int]:
@@ -116,8 +139,8 @@ class Film:
         try:
             if not self.ffmpeg:
                 raise ValueError("ffmpeg est introuvable")
-            cote, ips, total = m["cote"], m["ips"], len(m["parts"])
-            if cote not in COTES or ips not in CADENCES or not 0 < total <= IMAGES_MAX:
+            cote, ips, total = m["cote"], m["ips"], m["images"]
+            if cote not in COTES or ips not in CADENCES or not 0 < total <= min(IMAGES_MAX, len(m["parts"])):
                 raise ValueError("réglages d'export invalides")
             await self.annonce(etat="cours", part=0.0, reste=None)
             self.dossier.mkdir(exist_ok=True)
@@ -154,20 +177,27 @@ class Film:
 
     async def images(self, m: dict, hd: bool):
         parts, cote = m["parts"], m["cote"]
-        n = len(parts)
+        n = m["images"]
+        mesures = list(range(0, len(parts), PAS_MESURE)) if m["arcs"] else []
+        if mesures and mesures[-1] != len(parts) - 1:
+            mesures.append(len(parts) - 1)
+        lieux = np.arange(n, dtype=float)  # où en est le trajet à chaque image du film
         faites, temps, cles = {"image": 0, "cle": 0}, {"image": 0.0, "cle": 0.0}, []
         debut = time.monotonic()
         peintre = await asyncio.shield(self.peintre)
         boucle = asyncio.get_running_loop()
         vue: list = [None, None]  # pendant une pause, rien ne change
 
-        async def basse(k: int) -> np.ndarray:
+        async def basse(lieu: float) -> np.ndarray:
             depart = time.monotonic()
-            if vue[0] != parts[k]:
-                idees = [i | {"poids": w} for i, w in zip(m["idees"], parts[k], strict=True) if w > 0]
+            k = min(int(lieu), len(parts) - 1)
+            suite = parts[min(k + 1, len(parts) - 1)]
+            ici = [round(a + (b - a) * (lieu - k), 6) for a, b in zip(parts[k], suite, strict=True)]
+            if vue[0] != ici:
+                idees = [i | {"poids": w} for i, w in zip(m["idees"], ici, strict=True) if w > 0]
                 etat = {"idees": idees, "variete": m["variete"], "derive": m["derive"]}
                 pixels, _ = await boucle.run_in_executor(self.fil, peintre.dessine, etat, 256)
-                vue[:] = parts[k], tableau(pixels, 256)
+                vue[:] = ici, tableau(pixels, 256)
             temps["image"] += time.monotonic() - depart
             faites["image"] += 1
             return vue[1]
@@ -183,16 +213,25 @@ class Film:
             return await asyncio.to_thread(sans_teinte, tableau(pixels, cote) - agrandit(image, cote))
 
         async def point() -> None:
-            restent = {"image": n - faites["image"], "cle": len(cles) - faites["cle"]}
+            restent = {"image": len(mesures) + n - faites["image"], "cle": len(cles) - faites["cle"]}
             # En HD, on ne sait combien de clés il faudra, et leur durée, qu'après les avoir placées.
             connu = not hd or faites["cle"] > 1
             reste = sum(q * temps[g] / faites[g] for g, q in restent.items() if q and faites[g]) if connu else None
             passe = time.monotonic() - debut
             await self.annonce(etat="cours", part=passe / (passe + reste) if connu else 0.0, reste=reste)
 
+        if mesures:
+            cumul, avant = [0.0], (await basse(0)).astype(np.int16)
+            for k in mesures[1:]:
+                image = (await basse(k)).astype(np.int16)
+                cumul.append(cumul[-1] + np.abs(image - avant).mean())
+                avant = image
+                if not hd:
+                    await point()
+            lieux = repartit(n, m["arcs"], mesures, cumul)
         if not hd:
             for k in range(n):
-                yield octets(agrandit(await basse(k), cote))
+                yield octets(agrandit(await basse(lieux[k]), cote))
                 if k % 5 == 0:
                     await point()
             return
@@ -200,7 +239,7 @@ class Film:
             basses = np.memmap(fichier, np.uint8, "w+", shape=(n, 256, 256, 3))
             cumul = np.zeros(n)
             for k in range(n):
-                basses[k] = await basse(k)
+                basses[k] = await basse(lieux[k])
                 if k:
                     cumul[k] = cumul[k - 1] + np.abs(basses[k].astype(np.int16) - basses[k - 1]).mean()
             cles += place_cles(cumul)

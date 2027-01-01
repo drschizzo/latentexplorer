@@ -1,18 +1,18 @@
 // L'export d'un trajet en vidéo. Le serveur travaille seul : on peut continuer à explorer, ou même recharger la page.
-import { duree, parts } from './chemin.js';
+import { duree, film } from './chemin.js';
 import { arrete } from './curseur.js';
 import { e, ecoute, ideesPleines } from './etat.js';
 import { envoie, infos, quand } from './serveur.js';
 
 const $ = s => document.querySelector(s), fenetre = $('#film');
 // Secondes par image et par image clé, mesurées sur un M1 Max : une estimation avant de lancer.
-const IMAGE = .075, CLE = {512:6, 1024:29};
+const IMAGE = .09, CLE = {512:6, 1024:29};
 let nouvelles = null, demande = false;
 
 const cote = () => +$('#film-cote').value, ips = () => +$('#film-ips').value, hd = () => $('#film-hd').checked && !$('#film-hd').disabled;
 const enCours = () => demande || nouvelles?.etat === 'cours';
 const temps = s => s < 60 ? `${Math.max(5, Math.ceil(s/5)*5)} s` : `${Math.ceil(s/60)} min`;
-const prepare = () => parts(e.trajet, ideesPleines(), ips());
+const prepare = () => film(e.trajet, ideesPleines(), ips());
 // Le serveur place les clés selon les images ; avant de les voir, le changement des parts en donne une idée.
 const clesEnviron = p => 2 + 7*p.slice(1).reduce((s,l,k) => s + l.reduce((d,w,i) => d + Math.abs(w - p[k][i]), 0), 0);
 function affiche() {
@@ -34,8 +34,8 @@ function affiche() {
     : n?.etat === 'rate' ? `Export impossible : ${n.raison}.` : n?.etat === 'arrete' ? `Export interrompu. ${estime()}` : estime();
 }
 function estime() {
-  const p = prepare(), s = p.parts.length*IMAGE + (hd() ? clesEnviron(p.parts)*CLE[cote()] : 0);
-  return `Vidéo de ${duree(e.trajet).toFixed(1).replace('.', ',')} s, ${p.parts.length} images. Comptez environ ${temps(s)}.`;
+  const p = prepare(), s = p.images*IMAGE + (hd() ? clesEnviron(p.parts)*CLE[cote()] : 0);
+  return `Vidéo de ${duree(e.trajet).toFixed(1).replace('.', ',')} s, ${p.images} images. Comptez environ ${temps(s)}.`;
 }
 $('#exporte').onclick = () => { arrete(); fenetre.showModal(); affiche(); };
 $('#film-ferme').onclick = () => fenetre.close();

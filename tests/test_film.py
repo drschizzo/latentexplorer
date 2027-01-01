@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from latent.film import Film, compose, ffmpeg, place_cles, sans_teinte  # noqa: E402
+from latent.film import Film, compose, ffmpeg, place_cles, repartit, sans_teinte  # noqa: E402
 
 
 class FauxPeintre:
@@ -60,7 +60,7 @@ class TestFilm(unittest.IsolatedAsyncioTestCase):
 
     def demande(self, parts, hd=False, cote=512):
         idees = [{"texte": t, "graine": 1, "u": 0, "v": 0} for t in "ab"]
-        return {"cote": cote, "ips": 30, "variete": 0.4, "derive": 0.2, "idees": idees, "parts": parts, "hd": hd}
+        return {"cote": cote, "ips": 30, "variete": 0.4, "derive": 0.2, "idees": idees, "parts": parts, "images": len(parts), "arcs": [], "hd": hd}
 
     def images(self):
         chemin = self.dossier / self.recus[-1]["nom"]
@@ -94,6 +94,23 @@ class TestFilm(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(place_cles(np.zeros(5)), [0, 4])
         self.assertEqual(place_cles(np.arange(13.0)), [0, 12])
         self.assertEqual(place_cles(np.array([0, 0, 0, 10, 20, 30, 30, 30])), [0, 3, 4, 5, 7])
+
+    async def test_le_mouvement_se_repartit(self):
+        mesures = [0, 10, 20, 30]  # tout change entre 10 et 20
+        lieux = repartit(31, [[0, 30, False, False]], mesures, [0, 0, 100, 100])
+        np.testing.assert_allclose(lieux[[1, 15, 29]], [10.3, 15, 19.7], atol=0.3)
+        self.assertEqual((lieux[0], lieux[30]), (0, 30))
+        lieux = repartit(31, [[0, 10, True, True], [20, 30, True, True]], mesures, [0, 50, 50, 100])
+        np.testing.assert_array_equal(lieux[10:21], range(10, 21))  # une pause ne bouge pas
+        self.assertLess(lieux[1], 0.5)
+
+    async def test_film_reparti(self):
+        parts = [[1, 0]] * 10 + [[1 - k / 10, k / 10] for k in range(11)] + [[0, 1]] * 10
+        self.film.lance(self.demande(parts) | {"arcs": [[0, 30, False, False]]})
+        await self.film.tache
+        gris = self.gris()
+        self.assertEqual(len(gris), 31)
+        self.assertLess(np.abs(np.diff(gris))[1:-1].max(), 12)  # 20 sans répartir
 
     async def test_un_detail_perime_ne_reste_pas(self):
         noir, blanc = np.zeros((256, 256, 3), np.uint8), np.full((256, 256, 3), 200, np.uint8)

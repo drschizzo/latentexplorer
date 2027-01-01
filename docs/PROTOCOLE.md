@@ -18,7 +18,7 @@ WebSocket `/ws`. La page envoie du JSON ; le serveur répond en JSON pour les no
 | `{genre:"vignettes", id, lot:[scène…]}` | Dessine en 128, dans l'ordre, quand rien ne bouge. Remplace le lot précédent ; 200 au plus. |
 | `{genre:"hd", id, cote}` | Affine l'image `id` jusqu'à 512, 1024 ou 1536, en passant par les tailles qui manquent. Ignoré si `id` n'est plus la dernière. |
 | `{genre:"stop"}` | Interrompt la HD. |
-| `{genre:"film", cote, ips, hd, variete, derive, idees, parts}` | Exporte un trajet : `cote` 256, 512 ou 1024, `ips` 24 ou 30, `idees` sans leur `poids`, `parts` leur part image par image. Ignoré si un export est en cours. |
+| `{genre:"film", cote, ips, hd, variete, derive, idees, parts, images, arcs}` | Exporte un trajet : `cote` 256, 512 ou 1024, `ips` 24, 30 ou 60, `idees` sans leur `poids`, `parts` leur part image par image, `images` le nombre d'images à filmer (une boucle a une ligne de `parts` en plus : le retour au départ). `arcs`, `[début, fin, arrêt au début, arrêt à la fin]` en images : là où le serveur répartit le mouvement. Ignoré si un export est en cours. |
 | `{genre:"film_stop"}` | Interrompt l'export. |
 
 ## Du serveur
