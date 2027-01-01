@@ -60,7 +60,7 @@ button.principal { min-width:72px; font-weight:600; }
 aside { overflow-y:auto; display:flex; flex-direction:column; }
 #image { position:sticky; top:0; z-index:1; flex:none; display:block; width:100%; aspect-ratio:1; background:var(--plan); cursor:move; touch-action:none; }
 .corps { padding:16px 20px 24px; display:grid; gap:18px; }
-.aide { margin:0; color:var(--doux); font-size:13px; }
+.aide { margin:0; color:var(--doux); font-size:13px; } .aide a { color:var(--texte); }
 .rang { display:flex; gap:8px; flex-wrap:wrap; }
 button.b { font:inherit; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 12px; cursor:pointer; }
 button.b:hover { border-color:var(--doux); }
