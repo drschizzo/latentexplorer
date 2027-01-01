@@ -1,26 +1,44 @@
 # Explorateur latent
 
-Explorer un modèle d'images en se déplaçant dedans. Tout tourne en local.
+Explorer un modèle d'images en se déplaçant dedans, plutôt qu'en écrivant des prompts. Des idées flottent dans un espace 3D ;
+le curseur les mélange selon leur distance, et l'image se redessine en direct (~65 ms). Tout tourne en local, sur un Mac Apple Silicon.
+
+- **Espace** : glisser pour tourner, molette pour avancer, cliquer pour aller quelque part. Les images rondes sont des hybrides.
+- **Versions** : chaque idée en a une infinité ; cliquer sur l'idée pour les voir. « Variété » règle leurs différences.
+- **Dérive** : glisser sur l'image déplace la composition.
+- **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer, cmd+Z pour annuler.
+- **Bibliothèque** : 149 idées et 16 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :
+  `.venv/bin/python outils/bibliotheque.py`.
+- **HD** : à l'arrêt, l'image est redessinée en 512. « Très haute résolution » va jusqu'à 1536.
+
+## Lancer
 
 Double-cliquer sur `lancer.command`, ou `.venv/bin/python serveur.py`, puis ouvrir http://localhost:8017.
 
-- **Espace 3D** : les idées flottent dans un volume, la carte en est une coupe qui fait face à l'écran et passe par le
-  cercle jaune. Glisser tourne l'espace, la molette avance la coupe, glisser le cercle le déplace dans la coupe.
-  Au clavier : flèches, page haut/bas, majuscule et flèches.
-- **Mélange** : chaque point mélange les idées selon leur distance (textes lus côte à côte
-  avec une attention proportionnelle à leur poids, bruits de départ interpolés).
-- **Versions** : chaque idée a sa graine. Elle tire le bruit de départ et décale légèrement le texte encodé ; sans ce
-  décalage, toutes les graines se ressemblent. « Variété » règle ce décalage.
-- **Dérive** : glisser sur l'image déplace la composition de l'idée la plus proche ; « Force de la dérive » en règle l'ampleur.
-- **Bibliothèque** : 149 idées et 16 voyages (des sujets différents qui partagent une forme), dans `idees.txt`. Après
-  une modification, `.venv/bin/python bibliotheque.py` redessine les vignettes.
-- **HD à l'arrêt** : quand rien ne bouge, FLUX.2 klein 4B (`affineur.py`, environnement `.venv-hd`, poids dans
-  `affineur/`, licence Apache 2.0) redessine l'image en 512×512. Sans ces deux dossiers, l'app marche sans HD.
-- `--neural-engine` utilise l'export Core ML (sur M1 Max : 80 ms par image contre 70 ms sur GPU, mais plus rapide si une autre app occupe le GPU).
-- `mesure.py` compare les deux.
+`--neural-engine` laisse le GPU libre (il faut l'export Core ML, plus bas). `outils/mesure.py` compare les deux moteurs.
 
-L'export Core ML dépend de la version de macOS. Pour le refaire, `python -m tiny_image_gen.export modele`
-dans un environnement avec `torch==2.7.1` et `numpy<2.4` : il échoue avec PyTorch 2.16.
+## Installer
 
-Modèle : [m3at/LFM2.5-350M-Tiny-Image-Exp](https://huggingface.co/m3at/LFM2.5-350M-Tiny-Image-Exp),
-licence LFM Open License v1.0 (voir `modele/LICENSE`, usage commercial restreint).
+Il faut [uv](https://docs.astral.sh/uv/) et la commande `hf` de Hugging Face. Environ 9 Go.
+
+```bash
+hf download m3at/LFM2.5-350M-Tiny-Image-Exp --local-dir modele
+uv venv -p 3.12 .venv && uv pip install -p .venv -e ./modele starlette uvicorn websockets pillow
+```
+
+Pour la HD, facultative :
+
+```bash
+hf download mflux-community/flux2-klein-4b-mflux-q4 --local-dir affineur
+uv venv -p 3.12 .venv-hd && uv pip install -p .venv-hd mflux
+```
+
+L'export Core ML dépend de la version de macOS. Pour le refaire, `python -m tiny_image_gen.export modele` dans un
+environnement avec `torch==2.7.1` et `numpy<2.4` : il échoue avec PyTorch 2.16.
+
+## Comprendre et continuer
+
+[Architecture](docs/ARCHITECTURE.md) · [Protocole](docs/PROTOCOLE.md) · [Décisions](docs/DECISIONS.md) · [Feuille de route](docs/FEUILLE_DE_ROUTE.md)
+
+Les modèles ont leurs propres licences : [LFM2.5-350M-Tiny-Image-Exp](https://huggingface.co/m3at/LFM2.5-350M-Tiny-Image-Exp)
+(LFM Open License) et [FLUX.2 klein 4B](https://huggingface.co/mflux-community/flux2-klein-4b-mflux-q4) (Apache 2.0).

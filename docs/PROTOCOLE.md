@@ -1,0 +1,46 @@
+# Protocole entre la page et le serveur
+
+WebSocket `/ws`. La page envoie du JSON ; le serveur répond en JSON pour les nouvelles, en binaire pour les images.
+
+## Une scène
+
+```json
+{"idees": [{"texte": "a red fox", "graine": 1, "u": 0.8, "v": 0.8, "poids": 0.7}], "variete": 0.4, "derive": 0.2}
+```
+
+`graine` choisit la version, `u` et `v` (des angles) la dérive, `poids` la part dans l'image. Le serveur ramène leur somme à 1.
+
+## De la page
+
+| Message | Effet |
+| --- | --- |
+| `{genre:"image", id, …scène}` | Dessine en 256. Remplace la demande en attente, interrompt la HD. |
+| `{genre:"vignettes", id, lot:[scène…]}` | Dessine en 128, dans l'ordre, quand rien ne bouge. Remplace le lot précédent ; 200 au plus. |
+| `{genre:"hd", id, cote}` | Affine l'image `id` jusqu'à 512, 1024 ou 1536, en passant par les tailles qui manquent. Ignoré si `id` n'est plus la dernière. |
+| `{genre:"stop"}` | Interrompt la HD. |
+
+## Du serveur
+
+En JSON :
+
+| Message | Sens |
+| --- | --- |
+| `{pret, hd}` | Le modèle est chargé ; `pret` nomme le moteur, `hd` les tailles possibles (vide sans rendu HD). |
+| `{avance:id, cote, part}` | Avancement du rendu, de 0 à 1. |
+| `{hd_rate:id}` | Le rendu HD a échoué. |
+| `{erreur}` | À afficher tel quel. |
+
+En binaire : un en-tête de 16 octets, petit-boutiste (`<IIIf`), puis les pixels RGBA d'une image carrée.
+
+| Champ | Sens |
+| --- | --- |
+| genre | 0 image, 1 vignette, 2 HD |
+| id | celui de la demande |
+| n | vignette : son rang dans le lot ; HD : son côté |
+| ms | durée du calcul |
+
+## Entre le serveur et le processus HD
+
+Par l'entrée et la sortie standard. Demande `<cIII` : `G` (dessine, suivi des pixels RGBA) ou `X` (annule), numéro, côté de
+la source, côté voulu. Réponse `<cII` : `P`, numéro, millièmes faits ; ou `R`, numéro, taille, puis les pixels (taille 0 :
+annulé ou raté). Chaque `G` reçoit exactement un `R`.

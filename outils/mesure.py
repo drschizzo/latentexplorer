@@ -1,9 +1,16 @@
 """Mesure prompt -> image sur le Neural Engine et sur le GPU."""
-import time, sys, torch
+import sys, time
+from pathlib import Path
+
+import torch
 from tiny_image_gen.sample import Generator
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from latent.chemins import MODELE  # noqa: E402
+
 p="a red fox in fresh snow, soft morning light"
 for dev in (None,"mps"):
-    g=Generator.load("modele",device=dev); g([p]); g([p])
+    g=Generator.load(MODELE,device=dev); g([p]); g([p])
     def t(f,n=25):
         r=[]
         for i in range(n):

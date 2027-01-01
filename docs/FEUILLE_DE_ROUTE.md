@@ -1,0 +1,22 @@
+# Feuille de route
+
+## Fait
+
+- Espace d'idées en 3D, versions, dérive, bibliothèque (149 idées, 16 voyages)
+- HD à l'arrêt ; très haute résolution jusqu'à 1536
+- Vignettes attachées à l'espace
+- Éditeur de trajets
+
+## Idées, non décidées
+
+- Exporter un trajet en vidéo, éventuellement en HD
+- Garder plusieurs trajets et plusieurs cartes, avec un nom ; les exporter dans un fichier
+- Régler la dérive et la variété le long du trajet
+- SeedVR2 pour dépasser 1536
+- Un pinceau : mélanger différemment selon l'endroit de l'image
+- Régler la netteté des frontières entre idées
+
+## Jamais vérifié
+
+- Les gestes au doigt sur un écran tactile
+- Le rendu HD avec `--neural-engine`

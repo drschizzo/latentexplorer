@@ -1,0 +1,76 @@
+# Architecture
+
+Deux processus Python et une page web, tout en local.
+
+```
+navigateur (page/)  ── WebSocket ──  serveur (latent/)  ── tubes ──  rendu HD (latent/affineur_mlx.py)
+ état, géométrie,                     petit modèle,                   FLUX.2 klein, MLX,
+ mélange, trajets                     ~65 ms par image                environnement .venv-hd
+```
+
+**Qui sait quoi.** La page connaît l'espace : les idées, leurs positions, les trajets. Elle calcule la part de chaque idée
+et n'envoie que ça. Le serveur ne sait que dessiner : un mélange de textes, de graines et de parts donne une image. Ajouter
+une façon de se déplacer ne touche donc pas le serveur ; changer de modèle ne touche pas la page.
+
+## Le serveur, `latent/`
+
+| Fichier | Rôle |
+| --- | --- |
+| `chemins.py` | Tous les chemins du projet. |
+| `peintre.py` | `Peintre.dessine(scène, côté)` : mélange les textes encodés et les bruits, appelle le modèle. |
+| `session.py` | Une page connectée : reçoit les demandes, choisit l'ordre, répond. |
+| `affineur.py` | Lance le processus HD et lui parle. |
+| `affineur_mlx.py` | Le processus HD. N'importe rien du reste : il tourne dans un autre environnement. |
+| `application.py` | Les adresses : la page, `/donnees`, `/ws`. N'accepte que les connexions venant de notre page. |
+
+`serveur.py`, à la racine, ne fait que lire les options et lancer l'application.
+
+Un seul fil utilise le modèle. Priorités : l'image en direct (seule la dernière demande compte), puis les vignettes après
+0,25 s de calme, puis la HD. Une nouvelle image en direct interrompt la HD.
+
+## La page, `page/js/`
+
+Des modules ES sans étape de construction. `principal.js` les charge.
+
+| Module | Rôle |
+| --- | --- |
+| `espace.js` | Calculs : parts, voisinages, rotations, dispositions. **Pur**, testé. |
+| `chemin.js` | Calculs : un trajet et ses temps. **Pur**, testé. |
+| `etat.js` | L'état, son enregistrement, la conversion des anciens formats, les annonces. |
+| `serveur.js` | La connexion. |
+| `vignettes.js` | Le cache des petites images et leurs demandes groupées. |
+| `curseur.js` | Déplacer le curseur, tourner la vue, tout arrêter. |
+| `carte.js` | L'espace à l'écran et ses gestes. |
+| `image.js` | L'image en direct, la dérive, la HD à l'arrêt. |
+| `versions.js` | La planche des versions, et les onglets du bas. |
+| `montage.js` | L'éditeur de trajets. |
+| `idees.js`, `bibliotheque.js` | La liste des idées, la bibliothèque. |
+| `visionneuse.js` | La très haute résolution. |
+
+**L'état.** `e` (dans `etat.js`) est ce qui s'enregistre ; `passager`, ce qui ne dure pas. On modifie puis on annonce :
+
+| Annonce | Quand |
+| --- | --- |
+| `point` | le curseur bouge |
+| `vue` | l'espace tourne ; aucune image ne change |
+| `monde` | une image change quelque part : texte, graine, dérive, position, réglage |
+| `idees` | la liste des idées change (sous-entend `monde`) |
+| `choix` | une autre idée est choisie pour ses versions |
+| `trajet`, `lecture`, `onglet` | le trajet change, démarre ou s'arrête ; l'onglet du bas change |
+
+Un module ne modifie pas l'affichage d'un autre : il annonce.
+
+**Les vignettes.** Une vignette est gardée sous sa *scène*, la description exacte envoyée au serveur. Un module appelle
+`veut(nom, scènes)` avec tout ce qu'il montre, et `montre(élément, scène)` pour l'afficher. Le cache ne demande que ce qui
+manque ; l'ancienne image reste visible jusqu'à l'arrivée de la nouvelle.
+
+**L'enregistrement.** `localStorage`, clé `explorateur-latent`. Tout changement de format passe par `migre()` et un test.
+L'adresse compte : `localhost` et `127.0.0.1`, ou deux ports, ont chacun leur carte.
+
+## Ajouter une fonctionnalité
+
+1. Les calculs dans un module pur, avec ses tests.
+2. Un module d'affichage, chargé par `principal.js`, qui écoute et annonce.
+3. Si l'état s'enrichit : une valeur par défaut dans `migre()`.
+4. Un message de plus : `session.py` et [PROTOCOLE.md](PROTOCOLE.md).
+5. Un choix qui a coûté une mesure ou un essai raté : [DECISIONS.md](DECISIONS.md).

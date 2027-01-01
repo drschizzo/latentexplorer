@@ -1,0 +1,45 @@
+# Décisions
+
+Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire avant de changer l'un de ces points.
+
+## Le mélange
+
+- **Textes côte à côte, pas additionnés.** Additionner les textes encodés mot à mot casse l'image dès que leurs longueurs
+  diffèrent : le remplissage du plus court est lu comme des mots. On les met bout à bout, avec une attention
+  proportionnelle à leur part (masque `1 + log(part)`).
+- **Exception : le Neural Engine** n'accepte qu'un masque tout ou rien. Chaque texte y est répété, puis additionné ; un peu moins fidèle.
+- **Le bruit mélangé est ramené à sa pleine amplitude**, sinon l'image s'affadit.
+
+## Les versions
+
+- **Une version = une graine**, propre à chaque idée, sans interpolation. Des variantes par étiquettes de texte ont été
+  essayées et refusées : inadaptées à la plupart des sujets, pénibles à écrire, communes à toutes les idées.
+- **La graine décale aussi le texte encodé.** Changer seulement le bruit de départ redonne presque la même image.
+
+## L'espace et les vignettes
+
+- **Les vignettes appartiennent à l'espace, pas à la vue** : une par idée, une par hybride entre voisines. Avant, une grille
+  montrait une coupe de l'espace : ~90 images à refaire à chaque mouvement, en trois échelles successives. Maintenant ~25
+  images en tout, et la rotation reste à 120 images par seconde.
+- **Un hybride est à mi-chemin de deux idées voisines** (aucune autre n'est plus près du milieu), plus un au centre.
+- **La planche des versions suit le choix, pas le déplacement**, et montre les versions sans leur dérive, pour rester stable.
+
+## Les trajets
+
+- **Rythme régulier par défaut.** À vitesse constante dans l'espace, l'image stagne près des idées et bascule au milieu. On
+  avance donc à vitesse constante de *changement* des parts. Les heures aux points ne bougent pas.
+- **Tangentes bornées, nulles à une pause** : la courbe ne dépasse pas les points.
+
+## Le rendu HD
+
+- **On montre l'image à FLUX.2 klein et on lui demande de la restaurer**, sans le prompt. Partir de l'image bruitée avec le
+  prompt changeait la personne et défaisait les hybrides.
+- **512, puis 1024, puis 1536, chacun à partir du précédent** : 5 s, 22 s, 67 s, 4 à 6 Go de mémoire.
+- **Pas de 2048.** D'un seul tenant : arrêté après plus de 4 minutes, GPU saturé. En neuf morceaux fondus : 3 min 30, cils
+  dédoublés et visage délavé.
+- Une piste : SeedVR2, un agrandisseur dédié déjà prévu par mflux, à télécharger.
+
+## La vitesse
+
+- GPU 62 à 70 ms par image, Neural Engine 74 à 80 ms, mais plus rapide si une autre application occupe le GPU.
+- `torch.compile` : 60 ms au lieu de 73, avec des à-coups. Non retenu.
