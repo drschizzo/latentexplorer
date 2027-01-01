@@ -2,8 +2,8 @@
 * { box-sizing:border-box; }
 body { margin:0; height:100dvh; background:var(--fond); color:var(--texte); font:15px/1.45 "Avenir Next",Avenir,"Segoe UI",sans-serif;
        display:grid; grid-template-columns:minmax(0,1fr) clamp(320px,34vw,512px); }
-.cartes { display:grid; grid-template-rows:minmax(0,1fr) auto; min-height:0; min-width:0; }
-.cartes section { display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0; min-width:0; }
+.cartes { display:grid; grid-template:minmax(0,1fr) auto / minmax(0,1fr); min-height:0; min-width:0; }
+.cartes section { display:grid; grid-template:auto minmax(0,1fr) / minmax(0,1fr); min-height:0; min-width:0; }
 .bas { border-top:1px solid var(--trait); }
 .titre { display:flex; align-items:baseline; gap:12px; padding:8px 14px; }
 .titre h2 { margin:0; } .titre p { margin:0; color:var(--doux); font-size:13px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -97,5 +97,5 @@ h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
 #etat { font-size:13px; color:var(--doux); font-variant-numeric:tabular-nums; min-height:1.45em; }
 :focus-visible { outline:2px solid var(--vif); outline-offset:2px; }
 .carte:focus-visible, #image:focus-visible { outline-offset:-3px; }
-@media (max-width:760px) { body { height:auto; grid-template-columns:1fr; } aside { order:-1; overflow:visible; } .cartes { grid-template-rows:auto auto; } .carte { height:60vh; } }
+@media (max-width:760px) { body { height:auto; grid-template-columns:minmax(0,1fr); } aside { order:-1; overflow:visible; } .cartes { grid-template-rows:auto auto; } .carte { height:60vh; } }
 @media (prefers-reduced-motion:reduce) { .vignette canvas { transition:none; } }
