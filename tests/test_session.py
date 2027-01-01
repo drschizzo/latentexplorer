@@ -1,19 +1,37 @@
 """Les priorités et le protocole du serveur, avec un faux modèle : .venv/bin/python -m unittest discover tests"""
 
 import asyncio
+import base64
 import json
 import sys
+import tempfile
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from latent import session as s  # noqa: E402
 from latent.film import Film  # noqa: E402
 
 
+class FauxApprentissage:
+    def __init__(self, vus):
+        self.vus, self.fait = vus, 0
+
+    def pas(self):
+        time.sleep(0.02)
+        self.fait += 1
+        self.vus.append(("pas", self.fait))
+        return self.fait / 10
+
+    def enregistre(self, photo, pixels):
+        s.photos.fichier(photo, ".safetensors").write_bytes(b"")
+
+
 class FauxPeintre:
-    moteur = "faux"
+    moteur, photos = "faux", True
 
     def __init__(self):
         self.vus = []
@@ -25,11 +43,18 @@ class FauxPeintre:
         return b"x", 1.0
 
 
+    def apprend(self, texte, latent):
+        return FauxApprentissage(self.vus)
+
+
 class FauxAffineur:
     disponible = True
 
     def __init__(self):
         self.vus, self.annules = [], 0
+
+    async def encode(self, pixels, cote):
+        return b"latent"
 
     async def rend(self, pixels, source, cote, avance):
         try:
@@ -102,6 +127,35 @@ class TestSession(unittest.IsolatedAsyncioTestCase):
     async def test_hd_d_une_image_depassee(self):
         await self.envoie({"genre": "image", "id": 2, "nom": "i"}, {"genre": "hd", "id": 1, "cote": 512})
         self.assertEqual(self.a.vus, [])
+
+    def photo(self, texte="a cat", octets=256 * 256 * 4):
+        return {"genre": "photo", "texte": texte, "pixels": base64.b64encode(bytes(octets)).decode()}
+
+    async def test_une_photo_s_apprend_une_fois_et_laisse_passer_l_image(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(s.photos, "PHOTOS", Path(d)):
+            await self.envoie(self.photo(), puis=0.07)
+            await self.envoie({"genre": "image", "id": 1, "nom": "i"})
+            self.assertIn(("i", 256), self.p.vus[:-1])
+            fini = self.ws.sortants[-1]["photo"]
+            self.assertEqual((fini["etat"], fini["texte"], len(self.p.vus)), ("fini", "a cat", 11))
+            await self.envoie(self.photo(), puis=0.1)
+            self.assertEqual((self.ws.sortants[-1]["photo"], len(self.p.vus)), (fini, 11))
+
+    async def test_annuler_une_photo(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(s.photos, "PHOTOS", Path(d)):
+            await self.envoie(self.photo(), puis=0.07)
+            await self.envoie({"genre": "photo_stop"}, puis=0.3)
+            self.assertLess(len(self.p.vus), 10)
+            self.assertEqual(list(Path(d).iterdir()), [])
+
+    async def test_une_photo_sans_description_est_refusee(self):
+        with mock.patch("traceback.print_exc"):
+            await self.envoie(self.photo(texte=" "), self.photo(octets=8), puis=0.1)
+        self.assertEqual(self.ws.sortants[-1]["photo"]["etat"], "rate")
+
+    def test_un_identifiant_ne_sort_pas_du_dossier(self):
+        with self.assertRaises(ValueError):
+            s.photos.fichier("../../serveur", ".py")
 
     async def test_une_image_cassee_n_arrete_rien(self):
         with self.assertNoLogs(), open("/dev/null", "w") as nul:

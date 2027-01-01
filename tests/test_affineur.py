@@ -64,6 +64,9 @@ class TestAffineur(unittest.IsolatedAsyncioTestCase):
         for gris in (3, 4):
             self.assertEqual((await self.rend(gris))[:1], bytes([gris]))
 
+    async def test_encoder_une_photo(self):
+        self.assertEqual(await self.a.encode(bytes([7]) * 16, 2), bytes([7]) * 16)
+
     async def test_la_raison_d_un_echec_remonte(self):
         with self.assertRaisesRegex(OSError, "plus de mémoire"):
             await self.rend(255)

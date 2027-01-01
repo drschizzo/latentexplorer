@@ -24,6 +24,18 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Un hybride est à mi-chemin de deux idées voisines** (aucune autre n'est plus près du milieu), plus un au centre.
 - **La planche des versions suit le choix, pas le déplacement**, et montre les versions sans leur dérive, pour rester stable.
 
+## Les photos
+
+- **Une photo devient un texte encodé, appris en restant près de sa description** (`latent/photos.py`) : 100 pas, 13 s seuls.
+  L'écart final est d'environ 0,12 écart-type. Essayé sur un chat, une tasse, un visage et un paysage.
+- **Apprise librement, elle est plus fidèle mais inutilisable** : deux photos donnent un fondu flou, et la photo écrase un texte
+  jusqu'à 20 % de part. C'est l'ancrage qui rend les hybrides. D'où la description obligatoire.
+- **Moins bien** : apprendre les vecteurs des mots plutôt que le texte encodé (flou) ; partir de la photo bruitée au lieu du
+  bruit pur (la composition reste, les couleurs et le visage changent) ; la description seule (un autre chat).
+- **La variété est réduite à 40 % pour une photo.** À pleine force, elle la rend méconnaissable.
+- **Limites** : la photo est un peu floue en 256, avec parfois une trame ; la HD lui rend du piqué. Face à un texte, elle
+  domine souvent jusqu'à 50 %.
+
 ## La bibliothèque
 
 - **Un même cadrage pour les idées à mélanger entre elles.** Les vêtements de « Mode » sont presque tous décrits sur un

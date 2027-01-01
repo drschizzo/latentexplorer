@@ -8,7 +8,7 @@ WebSocket `/ws`. La page envoie du JSON ; le serveur répond en JSON pour les no
 {"idees": [{"texte": "a red fox", "graine": 1, "u": 0.8, "v": 0.8, "poids": 0.7}], "variete": 0.4, "derive": 0.2}
 ```
 
-`graine` choisit la version, `u` et `v` (des angles) la dérive, `poids` la part dans l'image. Le serveur ramène leur somme à 1.
+`graine` choisit la version, `u` et `v` (des angles) la dérive, `poids` la part dans l'image. Une idée peut porter `photo`, l'identifiant d'une photo apprise ; `texte` est alors sa description. Le serveur ramène leur somme à 1.
 
 ## De la page
 
@@ -20,6 +20,8 @@ WebSocket `/ws`. La page envoie du JSON ; le serveur répond en JSON pour les no
 | `{genre:"stop"}` | Interrompt la HD. |
 | `{genre:"film", cote, ips, hd, variete, derive, idees, parts, images, arcs}` | Exporte un trajet : `cote` 256, 512 ou 1024, `ips` 24, 30 ou 60, `idees` sans leur `poids`, `parts` leur part image par image, `images` le nombre d'images à filmer (une boucle a une ligne de `parts` en plus : le retour au départ). `arcs`, `[début, fin, arrêt au début, arrêt à la fin]` en images : là où le serveur répartit le mouvement. Ignoré si un export est en cours. |
 | `{genre:"film_stop"}` | Interrompt l'export. |
+| `{genre:"photo", texte, pixels}` | Apprend une photo : sa description, et ses pixels RGBA en 256 × 256, en base64. Remplace l'apprentissage en cours. |
+| `{genre:"photo_stop"}` | L'interrompt. Quitter la page aussi. |
 
 ## Du serveur
 
@@ -27,8 +29,9 @@ En JSON :
 
 | Message | Sens |
 | --- | --- |
-| `{pret, hd, film}` | Le modèle est chargé ; `pret` nomme le moteur, `hd` les tailles possibles (vide sans rendu HD), `film` si ffmpeg est là. |
+| `{pret, hd, film, photos}` | Le modèle est chargé ; `pret` nomme le moteur, `hd` les tailles possibles (vide sans rendu HD), `film` si ffmpeg est là, `photos` si on peut en apprendre (rendu HD installé, et GPU). |
 | `{film:{etat, …}}` | L'export : `cours` (`part` de 0 à 1, `reste` en secondes ou nul), `fini` (`nom`, servi sous `/films/`, et `poids` en octets), `arrete`, `rate` (`raison`). Envoyé aussi à une page qui arrive. |
+| `{photo:{etat, …}}` | L'apprentissage : `cours` (`part`), `fini` (`photo`, l'identifiant, et `texte`), `rate` (`raison`). |
 | `{avance:id, cote, part}` | Avancement du rendu, de 0 à 1. |
 | `{hd_rate:id, raison}` | Le rendu HD a échoué. |
 | `{erreur}` | À afficher tel quel. |
@@ -44,7 +47,7 @@ En binaire : un en-tête de 16 octets, petit-boutiste (`<IIIf`), puis les pixels
 
 ## Entre le serveur et le processus HD
 
-Par l'entrée et la sortie standard. Demande `<cIII` : `G` (dessine, suivi des pixels RGBA) ou `X` (annule), numéro, côté de
+Par l'entrée et la sortie standard. Demande `<cIII` : `G` (dessine, suivi des pixels RGBA), `V` (encode dans l'espace latent, suivi des pixels RGBA) ou `X` (annule), numéro, côté de
 la source, côté voulu. Réponse `<cII` : `P`, numéro, millièmes faits ; ou `R`, numéro, taille, puis les pixels (taille 0 :
-annulé) ; ou `E`, numéro, taille, puis la raison de l'échec. Chaque `G` reçoit exactement un `R` ou un `E`, même annulé :
+annulé) ; ou `E`, numéro, taille, puis la raison de l'échec. Chaque `G` ou `V` reçoit exactement un `R` ou un `E`, même annulé :
 il faut le lire avant la réponse suivante.

@@ -120,5 +120,5 @@ export function film(trajet, idees, ips) {
     const q = points[(k+1)%n];
     return [depart(p)*ips, (k+1 < n ? q.t : duree(trajet))*ips, !!p.pause || (!boucle && k === 0), !!q.pause || (!boucle && k === n-2)];
   });
-  return {images, arcs, idees:utiles.map(i => { const {texte, graine, u, v} = idees[i]; return {texte:texte.trim(), graine, u, v}; }), parts:tout.map(l => utiles.map(i => l[i]))};
+  return {images, arcs, idees:utiles.map(i => { const {texte, photo, graine, u, v} = idees[i]; return {texte:texte.trim(), ...(photo && {photo}), graine, u, v}; }), parts:tout.map(l => utiles.map(i => l[i]))};
 }

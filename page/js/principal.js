@@ -4,6 +4,7 @@ import './versions.js';
 import './montage.js';
 import './film.js';
 import './idees.js';
+import './photo.js';
 import './bibliotheque.js';
 import './visionneuse.js';
 import { annonce } from './etat.js';

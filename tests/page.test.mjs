@@ -78,3 +78,9 @@ test('les images d’une vidéo : durée, boucle, idées utiles seulement', () =
   assert.deepEqual(droit.idees.map(i => i.texte), ['a', 'b']);
   assert.ok(droit.parts[0][0] > .99 && droit.parts.at(-1)[1] > .99);
 });
+test('une photo suit son idée jusqu’au serveur, et un texte n’en porte pas', () => {
+  const l = [{...e.idees[0], photo:'ab', texte:'x'}, {...e.idees[1]}], t = {points:[{...l[0], t:0, pause:0}, {...l[1], t:1, pause:0}], boucle:false, retour:3, regulier:false};
+  assert.deepEqual(film(t, l, 24).idees.map(i => i.photo), ['ab', undefined]);
+  e.idees[0].photo = 'ab'; try { assert.equal(scene(e.idees[0]).idees[0].photo, 'ab'); } finally { delete e.idees[0].photo; }
+  assert.ok(!('photo' in scene(e.idees[0]).idees[0])); // sinon toutes les vignettes changeraient de clé
+});

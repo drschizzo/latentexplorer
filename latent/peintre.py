@@ -12,6 +12,9 @@ from tiny_image_gen.engine import Engine
 from tiny_image_gen.model import TextKV
 from tiny_image_gen.sample import Generator
 
+from . import photos
+
+VARIETE_PHOTO = 0.4  # une photo supporte moins d'écart qu'un texte : au-delà, on ne la reconnaît plus
 INDIVIDU = 0.7  # ce que « variété » = 1 ajoute au texte encodé, en écarts-types
 
 
@@ -49,6 +52,7 @@ class Peintre:
         self.ecarts: dict[int, tuple] = {}
         self.echelles: dict[tuple[str, int], tuple[float, float]] = {}
         self.moteur = "Neural Engine" if isinstance(self.g.model, Engine) else "GPU"
+        self.photos = self.moteur == "GPU"  # le Neural Engine ne sait pas apprendre ; les photos y sont dessinées d'après leur description
         # Une première image, pour que l'utilisateur n'attende pas les préparatifs du modèle.
         self.dessine({"idees": [{"texte": "", "graine": 0, "u": 0, "v": 0, "poids": 1}], "variete": 1, "derive": 0})
 
@@ -70,6 +74,21 @@ class Peintre:
             self.textes[cle] = self.g.model.encode_text(ids.to(self.g.device), masque.to(self.g.device))
         return self.textes[cle]
 
+    def lit(self, idee: dict, longueur: int) -> tuple[tuple, TextKV, int]:
+        """Sa clé, son texte encodé, et le nombre de jetons qui comptent. Une photo est un texte encodé, appris d'avance."""
+        photo = idee.get("photo")
+        if photo and self.photos:
+            cle = (photo, 0)
+            if cle not in self.textes and (appris := photos.charge(photo, self.g.device, self.g.dtype)):
+                self.textes[cle] = appris
+            if cle in self.textes:
+                return cle, self.textes[cle], self.textes[cle].k.shape[3]
+        cle = (idee["texte"], longueur)
+        return cle, self.encode(*cle), len(self.jetons(idee["texte"]))
+
+    def apprend(self, texte: str, latent: bytes) -> photos.Apprentissage:
+        return photos.Apprentissage(self.g, self.jetons(texte), latent)
+
     def ecart(self, graine: int, modele: TextKV) -> tuple[torch.Tensor, torch.Tensor]:
         """Ce qui distingue une version d'une autre. Avec ce modèle distillé, changer le seul bruit de départ redonne
         presque la même image ; décaler un peu le texte encodé donne un autre individu."""
@@ -90,15 +109,15 @@ class Peintre:
         total = sum(i["poids"] for i in idees)
         z, rms, textes = 0, 0.0, []
         for i in idees:
-            w, graine, cle = i["poids"] / total, int(i["graine"]), (i["texte"], longueur)
-            texte = self.encode(*cle)
+            w, graine = i["poids"] / total, int(i["graine"])
+            cle, texte, n = self.lit(i, longueur)
             if cle not in self.echelles:
                 self.echelles[cle] = (texte.k.float().std().item(), texte.v.float().std().item())
             k, v = texte.k, texte.v
-            if e["variete"]:
+            if variete := e["variete"] * (VARIETE_PHOTO if cle[1] == 0 else 1):
                 (dk, dv), (ek, ev) = self.ecart(graine, texte), self.echelles[cle]
-                k, v = k + INDIVIDU * e["variete"] * ek * dk, v + INDIVIDU * e["variete"] * ev * dv
-            textes.append((w, k, v, len(self.jetons(i["texte"]))))
+                k, v = k + INDIVIDU * variete * ek * dk, v + INDIVIDU * variete * ev * dv
+            textes.append((w, k, v, n))
             b = bruit(graine, i["u"], i["v"], e["derive"])
             z = z + w * b
             rms += w * b.square().mean().sqrt().item()

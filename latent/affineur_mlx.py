@@ -3,7 +3,8 @@
 On lui montre l'image et on lui demande de la restaurer, sans dire ce qu'elle représente : il garde la personne, la pose
 et les hybrides. Partir de l'image bruitée avec le prompt, l'autre méthode, change la personne.
 
-Entrée : (genre, numéro, côté de la source, côté voulu), suivis de pixels RGBA pour 'G'. 'X' annule.
+Entrée : (genre, numéro, côté de la source, côté voulu), suivis de pixels RGBA pour 'G' et 'V'. 'X' annule.
+'V' rend l'image dans l'espace latent, en flottants, au lieu de la redessiner.
 Sortie : ('P', numéro, avancement en millièmes), puis ('R', numéro, taille) et les pixels RGBA, ou ('E', numéro, taille) et
 la raison de l'échec.
 
@@ -26,6 +27,8 @@ sortie = os.fdopen(os.dup(1), "wb")
 os.dup2(2, 1)
 
 import mlx.core as mx
+import numpy as np
+from mflux.models.flux2.latent_creator.flux2_latent_creator import Flux2LatentCreator
 from mflux.models.flux2.variants.edit.flux2_klein_edit import Flux2KleinEdit
 from PIL import Image
 
@@ -58,6 +61,14 @@ class Veilleur:
         envoie(b"P", self.en_cours, 1000 * self.faites // (ETAPES + 1))
 
 
+def encode(vae, pixels: bytes, cote: int) -> bytes:
+    """Normalisé comme à l'entrée de FLUX.2 : c'est dans cet espace que le petit modèle a appris à dessiner."""
+    image = np.frombuffer(pixels, np.uint8).reshape(cote, cote, 4)[..., :3].astype(np.float32).transpose(2, 0, 1)[None]
+    latent = Flux2LatentCreator.patchify_latents(vae.encode(mx.array(image / 127.5 - 1))).astype(mx.float32)
+    moyenne, variance = (x.reshape(1, -1, 1, 1).astype(mx.float32) for x in (vae.bn.running_mean, vae.bn.running_var))
+    return np.array((latent - moyenne) / mx.sqrt(variance + vae.bn.eps)).astype(np.float32).tobytes()
+
+
 def main() -> None:
     modele = Flux2KleinEdit(model_path=str(Path(__file__).resolve().parent.parent / "affineur"))
     # La consigne ne change jamais : on l'encode une fois, puis on libère l'encodeur de texte (2 Go).
@@ -76,18 +87,22 @@ def main() -> None:
             if genre == b"X":
                 veilleur.annule = max(veilleur.annule, numero)
             else:
-                travaux.put((numero, source, cote, entree.read(source * source * 4)))
+                travaux.put((genre, numero, source, cote, entree.read(source * source * 4)))
         os._exit(0)  # le serveur est parti
 
     threading.Thread(target=ecoute, daemon=True).start()
     with tempfile.TemporaryDirectory() as dossier:
         chemin = Path(dossier) / "source.png"
         while True:
-            veilleur.en_cours, source, cote, pixels = travaux.get()
+            genre, veilleur.en_cours, source, cote, pixels = travaux.get()
             veilleur.faites = 0
             donnees = b""
             try:
-                if veilleur.annule < veilleur.en_cours:
+                if veilleur.annule >= veilleur.en_cours:
+                    pass
+                elif genre == b"V":
+                    donnees = encode(modele.vae, pixels, source)
+                else:
                     Image.frombytes("RGBA", (source, source), pixels).convert("RGB").save(chemin)
                     image = modele.generate_image(
                         seed=1, prompt=CONSIGNE, num_inference_steps=ETAPES, height=cote, width=cote, guidance=1.0,

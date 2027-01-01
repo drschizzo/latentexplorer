@@ -11,6 +11,10 @@ function liste() {
     s.onfocus = () => { if (passager.choisie !== i) { passager.choisie = i; annonce('choix'); } if (ecart(i, e) > .01) glisse(i); };
     s.oninput = () => { i.texte = s.value; delete i.nom; annonce('monde'); };
     x.className = 'b'; x.textContent = '×'; x.setAttribute('aria-label', `Retirer l’idée ${k+1}`); x.disabled = e.idees.length < 2; x.onclick = () => retireIdee(i);
+    if (i.photo) { // apprise avec sa description : changer l'une sans l'autre n'aurait pas d'effet
+      const p = document.createElement('img'); p.src = `photos/${i.photo}.jpg`; p.alt = ''; p.onclick = () => s.focus(); li.append(p); li.className = 'photo';
+      s.readOnly = true; s.title = 'Pour changer la description, ajoutez de nouveau la photo';
+    }
     li.append(s,x); return li;
   }));
   $('#retour').hidden = !e.avant;

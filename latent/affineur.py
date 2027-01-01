@@ -23,6 +23,14 @@ class Affineur:
 
     async def rend(self, pixels: bytes, source: int, cote: int, avance: Callable[[float], Awaitable]) -> bytes:
         """De `source` à `cote` pixels de côté, en RGBA, superposé à l'original. OSError, avec la raison, si le calcul échoue ; l'annuler l'interrompt."""
+        image = await self.demande(b"G", pixels, source, cote, avance)
+        return await asyncio.to_thread(recale, image, cote, pixels, source)
+
+    async def encode(self, pixels: bytes, cote: int) -> bytes:
+        """L'image RGBA dans l'espace latent de FLUX.2, celui du petit modèle : des flottants, 128 × cote/16 × cote/16."""
+        return await self.demande(b"V", pixels, cote, cote)
+
+    async def demande(self, genre: bytes, pixels: bytes, source: int, cote: int, avance: Callable[[float], Awaitable] | None = None) -> bytes:
         async with self.verrou:
             if self.lecture:  # une demande annulée reçoit quand même sa réponse : la lire avant la nôtre
                 await asyncio.wait([self.lecture])
@@ -32,14 +40,13 @@ class Affineur:
                 )
             self.numero += 1
             numero, p = self.numero, self.processus
-            p.stdin.write(DEMANDE.pack(b"G", numero, source, cote) + pixels)
+            p.stdin.write(DEMANDE.pack(genre, numero, source, cote) + pixels)
             self.lecture = asyncio.ensure_future(self.lit(p, numero, avance))
             try:
-                image = await asyncio.shield(self.lecture)
+                return await asyncio.shield(self.lecture)
             except asyncio.CancelledError:
                 p.stdin.write(DEMANDE.pack(b"X", numero, 0, 0))
                 raise
-        return await asyncio.to_thread(recale, image, cote, pixels, source)
 
     @staticmethod
     async def lit(p: asyncio.subprocess.Process, numero: int, avance: Callable[[float], Awaitable]) -> bytes:

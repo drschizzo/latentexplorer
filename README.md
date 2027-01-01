@@ -11,6 +11,8 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
   dans `films/`.
 - **Bibliothèque** : 172 idées et 18 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :
   `.venv/bin/python outils/bibliotheque.py`.
+- **Photo** : « Ajouter une photo » en fait une idée comme une autre, qui se mélange aux textes et aux autres photos. Il faut la
+  décrire d'une phrase en anglais, puis attendre une vingtaine de secondes. Elle reste dans `photos/`, sur l'ordinateur.
 - **HD** : à l'arrêt, l'image est redessinée en 512. « Très haute résolution » va jusqu'à 1536.
 
 ## Lancer
@@ -28,7 +30,7 @@ hf download m3at/LFM2.5-350M-Tiny-Image-Exp --local-dir modele
 uv venv -p 3.12 .venv && uv pip install -p .venv -e ./modele starlette uvicorn websockets pillow
 ```
 
-Pour la HD, facultative :
+Pour la HD et les photos, facultatives :
 
 ```bash
 hf download mflux-community/flux2-klein-4b-mflux-q4 --local-dir affineur

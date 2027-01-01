@@ -1,9 +1,11 @@
 """Une page connectée : reçoit ses demandes, décide quoi dessiner d'abord, et répond. Messages : docs/PROTOCOLE.md.
 
 Ordre de priorité : l'image en direct, puis les vignettes quand rien ne bouge, puis les rendus HD.
+Une photo s'apprend pas à pas, entre ces demandes.
 """
 
 import asyncio
+import base64
 import contextlib
 import struct
 import time
@@ -12,6 +14,7 @@ from concurrent.futures import Executor
 
 from starlette.websockets import WebSocket
 
+from . import photos
 from .affineur import Affineur
 from .film import Film
 
@@ -31,6 +34,7 @@ class Session:
         self.lot: list[tuple[int, int, dict]] = []  # les vignettes qui restent : (numéro du lot, rang, état)
         self.rendus: tuple[int, dict[int, bytes]] = (0, {})  # la dernière image envoyée, par côté
         self.hd: asyncio.Task | None = None
+        self.photo: asyncio.Task | None = None
 
     async def suit(self) -> None:
         """Jusqu'à la déconnexion."""
@@ -41,8 +45,8 @@ class Session:
         finally:
             tache.cancel()
             self.film.auditeurs.discard(self.ws.send_json)
-            if self.hd:
-                self.hd.cancel()
+            self.annule_hd()
+            self.annule_photo()
 
     def recoit(self, m: dict) -> None:
         match m.get("genre"):
@@ -58,6 +62,12 @@ class Session:
                 self.film.lance(m)
             case "film_stop":
                 self.film.arrete()
+            case "photo" if self.affineur.disponible:
+                self.annule_hd()
+                self.annule_photo()
+                self.photo = asyncio.create_task(self.apprend(m))
+            case "photo_stop":
+                self.annule_photo()
             case "stop":
                 self.annule_hd()
         self.arrive.set()
@@ -66,6 +76,11 @@ class Session:
         if self.hd:
             self.hd.cancel()
             self.hd = None
+
+    def annule_photo(self) -> None:
+        if self.photo:
+            self.photo.cancel()
+            self.photo = None
 
     async def dessine(self, etat: dict, cote: int) -> tuple[bytes, float]:
         peintre = await asyncio.shield(self.peintre)
@@ -79,7 +94,7 @@ class Session:
             await self.ws.send_json({"erreur": "Le modèle n'a pas pu être chargé. Le détail est dans le terminal."})
             return
         await self.ws.send_json({"pret": peintre.moteur, "hd": list(COTES_HD) if self.affineur.disponible else [],
-                                 "film": bool(self.film.ffmpeg)})
+                                 "film": bool(self.film.ffmpeg), "photos": self.affineur.disponible and peintre.photos})
         self.film.auditeurs.add(self.ws.send_json)
         if self.film.nouvelles:
             await self.ws.send_json({"film": self.film.nouvelles})
@@ -107,7 +122,7 @@ class Session:
                 await self.ws.send_json({"erreur": f"Image impossible : {erreur}"})
 
     async def affine(self, numero: int, cote: int) -> None:
-        while self.etat or self.lot:  # les vignettes d'abord : tout partage le même GPU
+        while self.etat or self.lot or (self.photo and not self.photo.done()):  # les vignettes et la photo d'abord : tout partage le même GPU
             await asyncio.sleep(0.05)
         if self.rendus[0] != numero:
             return
@@ -130,3 +145,28 @@ class Session:
                 return
             rendus[taille] = pixels
             await self.ws.send_bytes(ENTETE.pack(HD, numero, taille, (time.perf_counter() - debut) * 1e3) + pixels)
+
+    async def apprend(self, m: dict) -> None:
+        async def dans_le_fil(f, *a):
+            return await asyncio.get_running_loop().run_in_executor(self.fil, f, *a)
+
+        try:
+            texte, pixels = m["texte"].strip(), base64.b64decode(m["pixels"])
+            if not texte or len(pixels) != photos.COTE**2 * 4:
+                raise ValueError("il manque la photo ou sa description")
+            photo = photos.identifiant(pixels, texte)
+            if not photos.apprise(photo):
+                peintre = await asyncio.shield(self.peintre)
+                if not peintre.photos:
+                    raise ValueError("le Neural Engine ne sait pas apprendre une photo")
+                latent = await self.affineur.encode(pixels, photos.COTE)
+                apprentissage, part = await dans_le_fil(peintre.apprend, texte, latent), 0.0
+                while part < 1:
+                    part = await dans_le_fil(apprentissage.pas)
+                    await self.ws.send_json({"photo": {"etat": "cours", "part": part}})
+                await dans_le_fil(apprentissage.enregistre, photo, pixels)
+            await self.ws.send_json({"photo": {"etat": "fini", "photo": photo, "texte": texte}})
+        except Exception as erreur:
+            traceback.print_exc()
+            with contextlib.suppress(Exception):  # la page peut être partie
+                await self.ws.send_json({"photo": {"etat": "rate", "raison": str(erreur) or type(erreur).__name__}})

@@ -18,18 +18,23 @@ une façon de se déplacer ne touche donc pas le serveur ; changer de modèle ne
 | --- | --- |
 | `chemins.py` | Tous les chemins du projet. |
 | `peintre.py` | `Peintre.dessine(scène, côté)` : mélange les textes encodés et les bruits, appelle le modèle. |
+| `photos.py` | Apprend une photo : le texte encodé qui la fait redessiner. Un fichier par photo dans `photos/`. |
 | `session.py` | Une page connectée : reçoit les demandes, choisit l'ordre, répond. |
 | `affineur.py` | Lance le processus HD et lui parle. |
 | `affineur_mlx.py` | Le processus HD. N'importe rien du reste : il tourne dans un autre environnement. |
 | `recalage.py` | Superpose l'image HD à l'original, que le grand modèle décale un peu. |
 | `film.py` | L'export d'un trajet en vidéo, par ffmpeg. Un seul à la fois ; il continue si la page se recharge. |
-| `application.py` | Les adresses : la page, `/donnees`, `/films`, `/ws`. N'accepte que les connexions venant de notre page. |
+| `application.py` | Les adresses : la page, `/donnees`, `/films`, `/photos`, `/ws`. N'accepte que les connexions venant de notre page. |
 
 `serveur.py`, à la racine, ne fait que lire les options et lancer l'application.
 
 Un seul fil utilise le modèle. Priorités : l'image en direct (seule la dernière demande compte), puis les vignettes après
 0,25 s de calme, puis la HD. Une nouvelle image en direct interrompt la HD. Un export en
-vidéo s'intercale entre ces demandes, sans les bloquer.
+vidéo s'intercale entre ces demandes, sans les bloquer ; l'apprentissage d'une photo aussi, un pas à la fois.
+
+**Une photo est un texte encodé.** L'idée garde sa description dans `texte` et porte en plus `photo`, un identifiant. Le
+processus HD encode l'image (il a l'encodeur de FLUX.2), `photos.py` apprend, puis `Peintre.lit` rend l'un ou l'autre : le
+reste du mélange ne fait pas la différence. Si le fichier manque, ou avec le Neural Engine, la description sert de texte.
 
 ## La page, `page/js/`
 
@@ -48,6 +53,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `versions.js` | La planche des versions, et les onglets du bas. |
 | `montage.js` | L'éditeur de trajets. |
 | `film.js` | La fenêtre d'export en vidéo. |
+| `photo.js` | La fenêtre d'ajout d'une photo. |
 | `idees.js`, `bibliotheque.js` | La liste des idées, la bibliothèque. |
 | `visionneuse.js` | La très haute résolution. |
 

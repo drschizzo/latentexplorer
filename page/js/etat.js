@@ -63,5 +63,5 @@ export function scene(point) {
 // Une version se montre sans sa dérive : la planche reste la même quand on fait glisser l'image.
 export const sceneVersion = (idee, graine) => ({idees:[{...part(idee, 1), graine, u:.8, v:.8}], variete:e.variete, derive:e.derive});
 const court = v => Math.round(v*1000)/1000;
-const part = (i, w) => ({texte:i.texte.trim(), graine:i.graine, u:court(i.u), v:court(i.v), poids:court(w)});
+const part = (i, w) => ({texte:i.texte.trim(), ...(i.photo && {photo:i.photo}), graine:i.graine, u:court(i.u), v:court(i.v), poids:court(w)});
 export const nom = i => i.nom || i.texte || 'Idée vide';
