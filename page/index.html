@@ -9,13 +9,13 @@
 <body>
 <main class="cartes">
   <section>
-    <div class="titre"><h2>Espace des idées</h2><p>Glissez pour tourner, molette pour avancer, cliquez pour aller quelque part.</p><button class="b" id="repartir">Répartir en 3D</button></div>
-    <div class="carte" id="carte" tabindex="0" role="application" aria-label="Espace des idées. Flèches pour se déplacer, page haut et bas pour la profondeur, majuscule et flèches pour tourner."><canvas class="fils"></canvas><canvas class="viseur" width="144" height="144"></canvas><input type="range" id="profondeur" min="-0.8" max="0.8" step="0.005" aria-label="Profondeur du curseur"></div>
+    <div class="titre"><h2>Espace des idées</h2><p>Cliquez pour aller quelque part, glissez pour tourner, molette pour zoomer. <a href="explications/" target="_blank">Comment ça marche</a></p><button class="b" id="annule" disabled>Annuler</button><button class="b" id="repartir" title="Replace les idées à bonne distance les unes des autres, et remet la vue de face">Répartir</button></div>
+    <div class="carte" id="carte" tabindex="0" role="application" aria-label="Espace des idées. Flèches pour se déplacer, page haut et bas pour la profondeur, majuscule et flèches pour tourner, plus et moins pour zoomer."><canvas class="fils"></canvas><canvas class="viseur" width="144" height="144"></canvas><div class="fond" title="Éloigne ou rapproche le curseur, pour atteindre les idées du fond ou de devant"><b>Profondeur</b><span>loin</span><input type="range" id="profondeur" min="-0.8" max="0.8" step="0.005" aria-label="Profondeur du curseur"><span>près</span></div><button class="b" id="entiere" title="Annule le zoom et la rotation" hidden>Vue entière</button></div>
   </section>
   <section class="bas">
     <div class="titre onglets" role="tablist"><button role="tab" data-onglet="versions" aria-controls="p-versions">Versions</button><button role="tab" data-onglet="trajet" aria-controls="p-trajet">Trajet</button></div>
     <div id="p-versions" role="tabpanel" aria-label="Versions">
-      <div class="outils"><p>Versions de <b id="sujet"></b>. Cliquez une idée dans l’espace pour voir les siennes.</p><button class="b" id="autres">D’autres versions</button></div>
+      <div class="outils"><p>Versions de <b id="sujet"></b></p><label class="c" title="À quel point les versions diffèrent entre elles">Variété <input type="range" id="variete" min="0" max="1" step="0.01"></label><button class="b" id="autres">D’autres versions</button></div>
       <div id="planche"></div>
     </div>
     <div id="p-trajet" role="tabpanel" aria-label="Trajet" hidden>
@@ -23,16 +23,18 @@
         <button class="b principal" id="joue" aria-pressed="false">Lire</button><span id="horloge"></span>
         <button class="b" id="ajoute">Ajouter un point ici</button>
         <button class="b" id="propose">Proposer un trajet</button>
-        <button class="b" id="annule">Annuler</button>
         <button class="b" id="vide">Tout effacer</button>
-        <button class="b" id="exporte">Exporter en vidéo</button>
         <span class="pousse"></span>
-        <label class="c" title="L’image change à vitesse constante entre deux points"><input type="checkbox" id="regulier"> Rythme régulier</label>
-        <label class="c"><input type="checkbox" id="boucle"> En boucle</label>
-        <label class="c">Durée <input type="number" id="duree" min="0" step="0.5"> s</label>
+        <button class="b" id="exporte">Exporter en vidéo</button>
       </div>
       <div id="piste"><div id="bande"><div id="regle"></div><div id="fin" title="Retour au premier point" hidden></div><div id="tete"></div></div><p id="invite">Placez le curseur dans l’espace puis ajoutez un point, et recommencez plus loin. Ou laissez-vous proposer un trajet, et retouchez-le.</p></div>
-      <div class="outils" id="fiche">
+      <div class="outils" id="reglages">
+        <label class="c">Durée <input type="number" id="duree" min="0" step="0.5"> s</label>
+        <label class="c"><input type="checkbox" id="boucle"> En boucle</label>
+        <label class="c" title="L’image change à vitesse constante entre deux points"><input type="checkbox" id="regulier"> Rythme régulier</label>
+        <span class="pousse"></span><span class="note" id="clique">Cliquez un point pour régler son heure et sa pause.</span>
+      </div>
+      <div class="outils" id="fiche" hidden>
         <b id="rang"></b>
         <label class="c">Arrivée <input type="number" id="instant" min="0" step="0.1"> s</label>
         <label class="c">Pause <input type="number" id="arret" min="0" step="0.1"> s</label>
@@ -40,6 +42,7 @@
         <button class="b" id="supprime">Retirer</button>
         <span class="pousse"></span>
         <label class="c" title="Changer un temps déplace aussi tous les points suivants"><input type="checkbox" id="suite"> Décaler la suite</label>
+        <button class="b" id="fiche-ferme" title="Revenir aux réglages du trajet">Terminé</button>
       </div>
     </div>
   </section>
@@ -47,21 +50,26 @@
 <aside>
   <canvas id="image" width="256" height="256" tabindex="0" aria-label="Image courante. Glisser, ou flèches, pour dériver."></canvas>
   <div class="corps">
-    <div id="etat" role="status">Chargement du modèle…</div>
-    <p class="aide">Déplacez le curseur entre les idées pour les mélanger. Glisser sur l’image fait dériver l’idée la plus proche. <a href="explications/" target="_blank">Comment ça marche</a></p>
+    <div class="ligne"><div id="etat" role="status">Chargement du modèle…</div><label class="c" id="hd-zone" title="Redessine l’image en plus fin dès que le curseur s’arrête" hidden><input type="checkbox" id="hd"> HD à l’arrêt</label></div>
     <div class="rang">
-      <button class="b" id="hd" aria-pressed="true" hidden>HD à l’arrêt</button>
       <button class="b" id="agrandit">Agrandir</button>
       <button class="b" id="png">Enregistrer l’image</button>
     </div>
-    <label class="g">Variété <input type="range" id="variete" min="0" max="1" step="0.01"></label>
-    <label class="g">Force de la dérive <input type="range" id="derive" min="0" max="1.1" step="0.01"></label>
-    <section><h2>Idées, en anglais</h2><ul class="liste" id="liste"></ul><div class="rang"><button class="b" id="ajout">Ajouter une idée</button><button class="b" id="photo-ouvre" hidden>Ajouter une photo</button><button class="b" id="ouvre" hidden>Bibliothèque</button><button class="b" id="surprise" hidden>Surprends-moi</button><button class="b" id="retour" hidden>Carte précédente</button></div></section>
+    <section>
+      <div class="ligne"><h2>Idées</h2><span class="note">À écrire en anglais</span></div>
+      <div class="rang"><button class="b" id="ajout" title="Écrire une nouvelle idée">+ Idée</button><button class="b" id="photo-ouvre" title="Ajouter une photo comme idée" hidden>+ Photo</button><button class="b" id="ouvre" hidden>Bibliothèque</button><button class="b" id="surprise" title="Remplace la carte par huit idées au hasard" hidden>Surprends-moi</button><button class="b" id="retour" hidden>Carte précédente</button></div>
+      <ul class="liste" id="liste"></ul>
+    </section>
+    <section>
+      <h2>Dérive</h2>
+      <p class="aide">Glissez sur l’image pour transformer l’idée la plus proche du curseur.</p>
+      <label class="g">Force <input type="range" id="derive" min="0" max="1.1" step="0.01"></label>
+    </section>
   </div>
 </aside>
 <dialog id="biblio" aria-labelledby="t-biblio">
-  <div class="tete"><h2 id="t-biblio">Bibliothèque</h2><p>Un voyage remplace la carte. Une idée s’y ajoute ; un second clic la retire.</p><button class="b" id="ferme">Fermer</button></div>
-  <div id="rayons"></div>
+  <div class="tete"><h2 id="t-biblio">Bibliothèque</h2><p>Un voyage remplace la carte. Une idée s’y ajoute ; un second clic la retire.</p><input type="search" id="cherche" placeholder="Chercher" aria-label="Chercher dans la bibliothèque"><button class="b" id="ferme">Fermer</button></div>
+  <div id="rayons"><p class="note" id="rien" hidden>Rien ne correspond. Essayez un autre mot, en français ou en anglais.</p></div>
 </dialog>
 <dialog id="grand" aria-label="Image en grand">
   <div class="tete"><p id="taille" role="status"></p><progress id="jauge" max="1" hidden></progress><button class="b" id="interrompt" hidden>Interrompre</button><button class="b" id="affine"></button><button class="b" id="garde">Enregistrer</button><button class="b" id="quitte">Fermer</button></div>

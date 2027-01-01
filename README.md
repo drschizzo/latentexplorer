@@ -3,15 +3,18 @@
 Explorer un modèle d'images en se déplaçant dedans, plutôt qu'en écrivant des prompts. Des idées flottent dans un espace 3D ;
 le curseur les mélange selon leur distance, et l'image se redessine en direct (~65 ms). Tout tourne en local, sur un Mac Apple Silicon.
 
-- **Espace** : glisser pour tourner, molette pour avancer, cliquer pour aller quelque part. Les images rondes sont des hybrides.
-- **Versions** : chaque idée en a une infinité ; cliquer sur l'idée pour les voir. « Variété » règle leurs différences.
+- **Espace** : cliquer pour aller quelque part, glisser pour tourner, molette pour zoomer. Les images rondes sont des hybrides.
+  « Profondeur », à droite, éloigne ou rapproche le curseur ; « Vue entière » annule zoom et rotation.
+- **Idées** : la liste les modifie sans déplacer le curseur ; un clic sur leur vignette y va.
+- **Annuler** : le bouton ou cmd+Z, pour tout, y compris un déplacement du curseur ; cmd+maj+Z rétablit.
+- **Versions** : chaque idée en a une infinité ; choisir une idée dans la liste pour les voir. « Variété » règle leurs différences.
 - **Dérive** : glisser sur l'image déplace la composition.
-- **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer, cmd+Z pour annuler.
+- **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer.
 - **Vidéo** : « Exporter en vidéo » crée un MP4 du trajet en 256, 512 ou 1024, avec ou sans détails HD. Les fichiers restent
   dans `films/`.
 - **Bibliothèque** : 219 idées et 24 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :
   `.venv/bin/python outils/bibliotheque.py`.
-- **Photo** : « Ajouter une photo » en fait une idée comme une autre, qui se mélange aux textes et aux autres photos. Une
+- **Photo** : « + Photo » en fait une idée comme une autre, qui se mélange aux textes et aux autres photos. Une
   description en anglais est proposée, à corriger si besoin ; il faut ensuite attendre une trentaine de secondes. Sa version 1 est la photo même ; les autres s'en éloignent. Elle reste dans `photos/`, sur l'ordinateur.
 - **HD** : à l'arrêt, l'image est redessinée en 512. « Très haute résolution » va jusqu'à 1536.
 

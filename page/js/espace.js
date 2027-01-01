@@ -53,6 +53,15 @@ export function hybrides(idees, max = 30) {
 // Une vue est une rotation (matrice 3x3, par lignes). Vu de face : x à droite, y en bas, z vers le fond.
 export const vers = (m, v) => [0,3,6].map(k => m[k]*v.x + m[k+1]*v.y + m[k+2]*v.z);
 export const depuis = (m, [a,b,c]) => ({x:m[0]*a+m[3]*b+m[6]*c, y:m[1]*a+m[4]*b+m[7]*c, z:m[2]*a+m[5]*b+m[8]*c});
+// Les profondeurs possibles d'un point sans sortir du cube. En le bornant après coup, il glisserait de côté le long du bord.
+export function profondeurs(m, p, bord = .55) {
+  const z = vers(m, p)[2]; let min = -Infinity, max = Infinity;
+  ['x','y','z'].forEach((axe,k) => {
+    const pente = m[6+k]; if (Math.abs(pente) < 1e-6) return;
+    const [a,b] = [(-bord-p[axe])/pente, (bord-p[axe])/pente].sort((u,v) => u-v); min = Math.max(min, a); max = Math.min(max, b);
+  });
+  return [z + Math.min(0, min), z + Math.max(0, max)];
+}
 export function tourne(m, a, b) {
   const [ca,sa,cb,sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
   const colonnes = [0,1,2].map(k => {

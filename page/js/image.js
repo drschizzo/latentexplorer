@@ -1,6 +1,7 @@
 // L'image en direct, sa dérive, et le rendu HD à l'arrêt.
 import { ecart } from './espace.js';
 import { annonce, e, ecoute, passager, scene } from './etat.js';
+import { memorise } from './historique.js';
 import { HD, IMAGE, envoie, infos, quand } from './serveur.js';
 
 const $ = s => document.querySelector(s);
@@ -23,7 +24,7 @@ quand('pret', () => { enVol = false; sale = true; demande(); });
 quand('perdu', () => { enVol = false; dit('Serveur arrêté. Nouvelle tentative…'); });
 
 export const dit = texte => $('#etat').textContent = texte;
-const bilan = suite => dit(`${Math.round(rythme)} ms par image, ${infos.moteur}${suite ? ' · ' + suite : ''}`);
+const bilan = suite => { dit(suite || `En direct, ${Math.round(rythme)} ms par image`); $('#etat').title = `${Math.round(rythme)} ms par image, ${infos.moteur}`; };
 export const secondes = ms => `${(ms/1000).toFixed(1).replace('.', ',')} s`;
 function affiche(pixels) {
   if (toile.width !== pixels.width) toile.width = toile.height = pixels.width;
@@ -39,7 +40,7 @@ export const aJour = () => !enVol && !sale && !passager.lecture;
 function prevoitHD() {
   clearTimeout(minuteurHD);
   if (infos.hd.length && e.hd && !passager.lecture) minuteurHD = setTimeout(() => {
-    if (aJour() && rendu.cote < 512 && envoie({genre:'hd', id:numero, cote:512})) bilan('rendu HD en cours…');
+    if (aJour() && rendu.cote < 512 && envoie({genre:'hd', id:numero, cote:512})) bilan('Rendu HD en cours…');
   }, 900);
 }
 quand(HD, ({id, n, ms, pixels}) => {
@@ -48,16 +49,16 @@ quand(HD, ({id, n, ms, pixels}) => {
 });
 quand('message', m => {
   if (m.erreur) { enVol = false; dit(m.erreur); }
-  if (m.hd_rate === numero) bilan(`rendu HD impossible : ${m.raison}`);
+  if (m.hd_rate === numero) bilan(`Rendu HD impossible : ${m.raison}`);
 });
 ecoute('lecture', () => { if (!passager.lecture) prevoitHD(); });
-function boutonHD() { $('#hd').hidden = !infos.hd.length; $('#hd').setAttribute('aria-pressed', e.hd); }
+function boutonHD() { $('#hd-zone').hidden = !infos.hd.length; $('#hd').checked = e.hd; }
 quand('pret', boutonHD);
-$('#hd').onclick = () => { e.hd = !e.hd; boutonHD(); if (e.hd) prevoitHD(); else { clearTimeout(minuteurHD); envoie({genre:'stop'}); bilan(); } annonce(); };
+$('#hd').onchange = () => { e.hd = $('#hd').checked; if (e.hd) prevoitHD(); else { clearTimeout(minuteurHD); envoie({genre:'stop'}); bilan(); } annonce(); };
 
 // Glisser sur l'image fait dériver l'idée la plus proche.
 export const proche = () => e.idees.reduce((a,b) => ecart(b, e) < ecart(a, e) ? b : a);
-function derive(dx, dy) { const i = proche(); i.u += dx*.008; i.v += dy*.008; annonce('monde'); }
+function derive(dx, dy) { const i = proche(); memorise('faire dériver l’image', 'derive'); i.u += dx*.008; i.v += dy*.008; annonce('monde'); }
 toile.onpointerdown = ev => toile.setPointerCapture(ev.pointerId);
 toile.onpointermove = ev => { if (toile.hasPointerCapture(ev.pointerId)) derive(ev.movementX, ev.movementY); };
 toile.onkeydown = ev => {
@@ -71,4 +72,4 @@ export function telecharge(canvas) {
   });
 }
 $('#png').onclick = () => telecharge(toile);
-for (const r of ['variete', 'derive']) { $('#'+r).value = e[r]; $('#'+r).oninput = ev => { e[r] = +ev.target.value; annonce('monde'); }; }
+for (const r of ['variete', 'derive']) { ecoute('monde', () => $('#'+r).value = e[r]); $('#'+r).oninput = ev => { memorise('changer un réglage', r); e[r] = +ev.target.value; annonce('monde'); }; }

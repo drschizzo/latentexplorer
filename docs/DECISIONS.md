@@ -24,6 +24,16 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Un hybride est à mi-chemin de deux idées voisines** (aucune autre n'est plus près du milieu), plus un au centre.
 - **La planche des versions suit le choix, pas le déplacement**, et montre les versions sans leur dérive, pour rester stable.
 
+## Les gestes
+
+- **La carte déplace, la liste modifie.** Choisir une idée dans la liste, changer sa version ou en ajouter une y amenait le
+  curseur : on perdait le point qu'on avait trouvé. Seuls la carte, le trajet et la vignette d'une idée le déplacent.
+- **Une seule pile d'annulation**, déplacements du curseur compris. Parcourir le trajet n'y entre que si le curseur était
+  ailleurs, sinon annuler une retouche demanderait deux coups.
+- **La molette zoome et ne change aucune image.** Elle enfonçait le curseur : on attendait un zoom, et au bord du cube le curseur
+  glissait de côté, si bien qu'un aller-retour ne ramenait pas au départ. La profondeur a son propre réglage, qui s'arrête au bord.
+- **Les vignettes grandissent comme la racine du zoom**, pour que zoomer écarte celles qui se recouvrent.
+
 ## Les photos
 
 - **Une photo devient un texte encodé, appris en restant près de sa description** (`latent/photos.py`) : 100 pas, 30 s. Essayé

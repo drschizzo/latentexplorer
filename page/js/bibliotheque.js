@@ -22,15 +22,27 @@ function rayon(titre, livres, classe = '') {
 function remplit() {
   rayon('Voyages', biblio.voyages.map(v => {
     const d = document.createElement('div'); d.append(...v.idees.map(vignette));
-    return livre(v.nom, d, () => { remplaceCarte(v.idees.map(idee)); fenetre.close(); });
+    const l = livre(v.nom, d, () => { remplaceCarte(v.idees.map(idee)); fenetre.close(); });
+    l.dataset.cherche = simple([v.nom, ...v.idees.map(n => biblio.idees[n].nom)].join(' ')); return l;
   }), 'v');
   for (const c of new Set(biblio.idees.map(i => i.categorie))) rayon(c, biblio.idees.flatMap((i,n) => {
     if (i.categorie !== c) return [];
     const l = livre(i.nom, vignette(n), () => { const deja = presente(n); if (deja) retireIdee(deja); else ajouteIdee(idee(n)); coche(); });
-    l.dataset.n = n; l.title = i.texte; return [l];
+    l.dataset.n = n; l.dataset.cherche = simple(`${i.nom} ${i.texte} ${c}`); l.title = i.texte; return [l];
   }));
 }
-$('#ouvre').onclick = () => { arrete(); coche(); fenetre.showModal(); };
+// Sans accents ni majuscules, dans le nom ou le texte ; les voyages se cherchent aussi par leurs idées.
+const simple = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function cherche() {
+  const mots = simple($('#cherche').value).split(/\s+/).filter(Boolean); let total = 0;
+  document.querySelectorAll('#rayons .etagere').forEach(d => {
+    let vus = 0; for (const b of d.children) { b.hidden = !mots.every(m => b.dataset.cherche.includes(m)); vus += !b.hidden; }
+    d.hidden = d.previousSibling.hidden = !vus; total += vus;
+  });
+  $('#rien').hidden = total > 0;
+}
+$('#cherche').oninput = cherche;
+$('#ouvre').onclick = () => { arrete(); $('#cherche').value = ''; cherche(); coche(); fenetre.showModal(); };
 $('#ferme').onclick = () => fenetre.close();
 fenetre.onclick = ev => { if (ev.target === fenetre) fenetre.close(); };
 // Huit idées au hasard, chacune d'une catégorie différente.

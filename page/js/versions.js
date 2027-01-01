@@ -1,7 +1,7 @@
 // La planche : d'autres versions de l'idée choisie. Elle ne change que si on choisit une autre idée, pas quand on se déplace.
-import { borne, ecart } from './espace.js';
+import { borne } from './espace.js';
 import { annonce, e, ecoute, nom, passager, sceneVersion } from './etat.js';
-import { glisse } from './curseur.js';
+import { memorise } from './historique.js';
 import { proche } from './image.js';
 import { montre, surVignette, veut } from './vignettes.js';
 
@@ -22,12 +22,11 @@ function rafraichit() {
   while (planche.children.length < g.length) {
     const b = document.createElement('button'), v = document.createElement('span'); v.className = 'vignette'; b.append(v); planche.append(b);
     b.onclick = () => {
-      const choisie = passager.choisie; choisie.graine = +b.dataset.g; annonce('monde');
-      if (ecart(choisie, e) > .2) glisse(choisie); // sinon le choix ne se verrait pas
+      memorise('changer de version'); passager.choisie.graine = +b.dataset.g; annonce('monde'); // sans déplacer le curseur : la carte et la liste montrent le choix
     };
   }
   g.forEach((s,k) => { const b = planche.children[k]; b.dataset.g = s; b.setAttribute('aria-label', `Version ${s}`); b.setAttribute('aria-pressed', s === i.graine); });
-  $('#sujet').textContent = nom(i);
+  $('#sujet').textContent = $('#sujet').title = nom(i);
   veut('versions', i.texte.trim() ? g.map(s => sceneVersion(i, s)) : []); illustre();
 }
 function illustre() { if (e.onglet === 'versions' && passager.choisie) [...planche.children].forEach(b => montre(b.firstChild, sceneVersion(passager.choisie, +b.dataset.g))); }

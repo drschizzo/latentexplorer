@@ -12,6 +12,8 @@ const DEPART = {variete:.4, derive:.2, idees:[
 
 // graine : la version choisie. La planche montre d'abord `garde`, puis les graines qui suivent `debut`. u, v : la dérive.
 export const neuve = i => ({graine:1, garde:1, debut:2, u:.8, v:.8, ...i});
+// Le zoom de la carte, et son décalage en parts de sa taille. Il ne change aucune image.
+export const ENTIERE = {zoom:1, x:0, y:0};
 export const range = l => { const d = disposition(l.length); return l.map((i,k) => Object.assign(i, d[k])); };
 export const trajetVide = () => ({points:[], boucle:false, retour:3, regulier:true});
 
@@ -21,7 +23,7 @@ export function migre(s) {
   let idees = s.idees.map(i => neuve(plat(i))); if (idees.some(i => i.x === undefined)) idees = range(idees);
   const p = plat({x:s.x, y:s.y, z:s.z}), point = p.x === undefined ? idees[0] : p;
   const avant = Array.isArray(s.avant) ? {idees:s.avant.map(i => neuve(plat(i)))} : s.avant;
-  return {version:VERSION, x:point.x, y:point.y, z:point.z, vue:s.vue ?? VUE, hd:s.hd ?? true, variete:s.variete ?? .6, derive:s.derive ?? .39,
+  return {version:VERSION, x:point.x, y:point.y, z:point.z, vue:s.vue ?? VUE, loupe:s.loupe ?? {...ENTIERE}, hd:s.hd ?? true, variete:s.variete ?? .6, derive:s.derive ?? .39,
     onglet:s.onglet ?? 'versions', trajet:{...trajetVide(), ...s.trajet}, idees, avant:avant && {trajet:trajetVide(), ...avant}};
 }
 

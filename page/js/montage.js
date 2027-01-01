@@ -1,8 +1,9 @@
 // L'éditeur de trajets : des points de passage sur une ligne de temps, qu'on joue, qu'on déplace et qu'on recale.
-import { borne, hybrides } from './espace.js';
+import { borne, ecart, hybrides } from './espace.js';
 import { ajoute, chemin, duree, propose, regleDuree, reglePause, regleTemps, retire } from './chemin.js';
 import { annonce, e, ecoute, passager, scene, trajetVide } from './etat.js';
 import { arrete, pose } from './curseur.js';
+import { memorise } from './historique.js';
 import { trajetSuit } from './carte.js';
 import { montre, surVignette, veut } from './vignettes.js';
 
@@ -14,23 +15,20 @@ let parSeconde = 40, echelleFigee = false, parcours = null;
 const lieu = t => (parcours ??= chemin(e.trajet, e.trajet.regulier ? e.idees : null))?.(t);
 ecoute('trajet monde idees', () => parcours = null);
 
-// Revenir en arrière : une copie du trajet avant chaque modification.
-const passe = [];
-function memorise() { const s = JSON.stringify(e.trajet); if (passe.at(-1) !== s) passe.push(s); if (passe.length > 60) passe.shift(); }
-function annule() { if (!passe.length) return; arrete(); e.trajet = JSON.parse(passe.pop()); passager.point = borne(passager.point, -1, points().length-1); annonce('trajet'); va(Math.min(passager.tete, duree(e.trajet))); }
-ecoute('idees', () => { if (!points().length) passe.length = 0; });
+// Parcourir le trajet emporte le curseur : on garde l'endroit où il était, s'il n'était pas déjà sur le trajet.
+function quitte() { const p = lieu(passager.tete); if (p && ecart(p, e) > .005) memorise('parcourir le trajet'); }
 
 // Place la tête de lecture, et le curseur avec elle.
 function va(t) { passager.tete = t; const p = lieu(t); if (p) pose(p); montreTete(); }
-function choisit(k, sansAller) { arrete(); passager.point = k; annonce('trajet'); if (k >= 0 && !sansAller) va(points()[k].t); }
-function modifie(f) { memorise(); f(); annonce('trajet'); }
+function choisit(k, sansAller) { arrete(); passager.point = k; annonce('trajet'); if (k >= 0 && !sansAller) { quitte(); va(points()[k].t); } }
+function modifie(f, nom = 'modifier le trajet') { memorise(nom); f(); annonce('trajet'); }
 
 // --- Lecture
 let dernier = 0;
 function joue() {
   if (passager.lecture) return arrete();
   if (points().length < 2) return;
-  arrete(); if (passager.tete >= duree(e.trajet) - .05) passager.tete = 0;
+  arrete(); quitte(); if (passager.tete >= duree(e.trajet) - .05) passager.tete = 0;
   passager.lecture = true; passager.point = -1; annonce('lecture', 'trajet'); dernier = performance.now(); requestAnimationFrame(image);
 }
 function image(t) {
@@ -52,7 +50,7 @@ function repere(k) {
   n.onpointerdown = ev => { ev.stopPropagation(); n.setPointerCapture(ev.pointerId); x0 = ev.clientX; t0 = points()[k].t; bouge = false; };
   n.onpointermove = ev => {
     if (!n.hasPointerCapture(ev.pointerId) || (!bouge && Math.abs(ev.clientX-x0) < 4)) return;
-    if (!bouge) { bouge = true; echelleFigee = true; choisit(k, true); memorise(); }
+    if (!bouge) { bouge = true; echelleFigee = true; choisit(k, true); memorise('déplacer un point'); }
     regleTemps(points(), k, t0 + (ev.clientX-x0)/parSeconde, e.trajet.suite); annonce('trajet'); va(points()[k].t);
   };
   n.onpointerup = n.onpointercancel = () => { if (bouge) { echelleFigee = false; annonce('trajet'); } };
@@ -80,12 +78,11 @@ function affiche() {
   const boucle = e.trajet.boucle && l.length > 1; $('#fin').hidden = !boucle; $('#fin').style.left = `${marge + fin*parSeconde}px`;
   illustre(); montreTete();
 
-  $('#invite').hidden = l.length > 0; $('#joue').disabled = l.length < 2; $('#annule').disabled = !passe.length; $('#vide').disabled = !l.length;
+  $('#invite').hidden = l.length > 0; $('#joue').disabled = l.length < 2; $('#vide').disabled = !l.length;
   $('#boucle').checked = e.trajet.boucle; $('#regulier').checked = e.trajet.regulier; $('#suite').checked = !!e.trajet.suite;
   valeur($('#duree'), fin); $('#duree').disabled = l.length < 2;
-  $('#fiche').classList.toggle('vide', !p); $('#rang').textContent = p ? `Point ${passager.point+1}` : 'Aucun point choisi';
-  for (const c of document.querySelectorAll('#fiche input[type=number], #fiche button')) c.disabled = !p;
-  $('#instant').disabled = !p || passager.point === 0; valeur($('#instant'), p?.t); valeur($('#arret'), p?.pause || 0);
+  $('#fiche').hidden = !p; $('#reglages').hidden = !!p; $('#rang').textContent = `Point ${passager.point+1}`; $('#clique').hidden = !l.length;
+  $('#instant').disabled = passager.point === 0; valeur($('#instant'), p?.t); valeur($('#arret'), p?.pause || 0);
 }
 const valeur = (champ, v) => { if (document.activeElement !== champ) champ.value = v === undefined ? '' : Math.round(v*100)/100; };
 function illustre() { if (e.onglet === 'trajet') points().forEach((p,k) => { if (reperes[k]) montre(reperes[k].vignette, scene(p)); }); }
@@ -95,7 +92,7 @@ function montreTete() {
 }
 // Cliquer ou glisser sur la ligne de temps parcourt le trajet.
 const defile = ev => { const r = bande.getBoundingClientRect(); va(borne((ev.clientX-r.left-marge)/parSeconde, 0, duree(e.trajet))); };
-piste.onpointerdown = ev => { if (!points().length || ev.offsetY > piste.clientHeight && ev.target === piste) return; choisit(-1); piste.setPointerCapture(ev.pointerId); defile(ev); };
+piste.onpointerdown = ev => { if (!points().length || ev.offsetY > piste.clientHeight && ev.target === piste) return; quitte(); choisit(-1); piste.setPointerCapture(ev.pointerId); defile(ev); };
 piste.onpointermove = ev => { if (piste.hasPointerCapture(ev.pointerId)) defile(ev); };
 
 // --- Les commandes
@@ -106,7 +103,7 @@ $('#ajoute').onclick = () => {
   modifie(() => { k = ajoute(l, {x,y,z}, passager.tete); passager.point = k; }); passager.tete = l[k].t; montreTete();
 };
 $('#propose').onclick = () => { arrete(); modifie(() => { e.trajet = {...trajetVide(), boucle:true, regulier:e.trajet.regulier, points:propose(e.idees.filter(i => i.texte.trim()), hybrides(e.idees))}; passager.point = -1; }); passager.tete = 0; joue(); };
-$('#annule').onclick = annule;
+$('#fiche-ferme').onclick = () => choisit(-1);
 $('#vide').onclick = () => { arrete(); modifie(() => { e.trajet.points = []; passager.point = -1; }); passager.tete = 0; montreTete(); };
 $('#replace').onclick = () => { const k = passager.point, {x,y,z} = e; modifie(() => Object.assign(points()[k], {x,y,z})); va(points()[k].t); };
 $('#supprime').onclick = supprime;
@@ -117,14 +114,13 @@ nombre('#arret', v => reglePause(points(), passager.point, v));
 nombre('#duree', v => regleDuree(e.trajet, v));
 
 // Depuis l'espace : choisir un point, ou le déplacer là où il est.
-trajetSuit.choisit = (k, sansAller) => { if (e.onglet !== 'trajet') { e.onglet = 'trajet'; annonce('onglet'); } choisit(k, sansAller); if (sansAller) memorise(); };
+trajetSuit.choisit = (k, sansAller) => { if (e.onglet !== 'trajet') { e.onglet = 'trajet'; annonce('onglet'); } choisit(k, sansAller); if (sansAller) memorise('déplacer un point'); };
 trajetSuit.deplace = (k, p) => { Object.assign(points()[k], p); passager.tete = points()[k].t; annonce('trajet'); pose(p); };
 
-// Ailleurs que dans un champ : espace pour jouer, cmd+Z pour annuler.
+// Ailleurs que dans un champ : espace pour jouer.
 addEventListener('keydown', ev => {
-  if (e.onglet !== 'trajet' || ev.target.matches('input:not([type=checkbox]):not([type=range])') || document.querySelector('dialog[open]')) return;
+  if (e.onglet !== 'trajet' || ev.target.matches('textarea, input:not([type=checkbox]):not([type=range])') || document.querySelector('dialog[open]')) return;
   if (ev.key === ' ' && !ev.target.matches('button, input')) { ev.preventDefault(); joue(); }
-  if (ev.key === 'z' && (ev.metaKey || ev.ctrlKey) && !ev.shiftKey) { ev.preventDefault(); annule(); }
 });
 surVignette(illustre); ecoute('trajet monde idees onglet', affiche);
 new ResizeObserver(affiche).observe(piste);

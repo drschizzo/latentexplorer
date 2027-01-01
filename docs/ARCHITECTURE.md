@@ -49,6 +49,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `serveur.js` | La connexion. |
 | `vignettes.js` | Le cache des petites images et leurs demandes groupées. |
 | `curseur.js` | Déplacer le curseur, tourner la vue, tout arrêter. |
+| `historique.js` | Annuler et rétablir. Appeler `memorise(nom)` juste avant toute modification de `e` voulue par l'utilisateur. |
 | `carte.js` | L'espace à l'écran et ses gestes. |
 | `image.js` | L'image en direct, la dérive, la HD à l'arrêt. |
 | `versions.js` | La planche des versions, et les onglets du bas. |
@@ -63,7 +64,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | Annonce | Quand |
 | --- | --- |
 | `point` | le curseur bouge |
-| `vue` | l'espace tourne ; aucune image ne change |
+| `vue` | l'espace tourne ou zoome ; aucune image ne change |
 | `monde` | une image change quelque part : texte, graine, dérive, position, réglage |
 | `idees` | la liste des idées change (sous-entend `monde`) |
 | `choix` | une autre idée est choisie pour ses versions |

@@ -6,6 +6,7 @@
 - HD à l'arrêt, recalée sur l'original ; très haute résolution jusqu'à 1536
 - Vignettes attachées à l'espace
 - Éditeur de trajets
+- Zoom de la carte, annulation générale, recherche dans la bibliothèque
 - Export d'un trajet en vidéo, en 256, 512 ou 1024, avec ou sans détails HD
 - Page d'explications interactive
 - Photos comme idées, apprises en une trentaine de secondes, nettes en direct, avec une description proposée
@@ -20,5 +21,5 @@
 
 ## Jamais vérifié
 
-- Les gestes au doigt sur un écran tactile
+- Les gestes au doigt sur un écran tactile (pincer n'y zoome pas)
 - Le rendu HD avec `--neural-engine`

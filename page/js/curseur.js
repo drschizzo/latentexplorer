@@ -1,12 +1,13 @@
 // Déplacer le curseur, tout de suite ou en glissant, et tourner la vue.
-import { borne, tourne } from './espace.js';
-import { annonce, e, ecoute, passager } from './etat.js';
+import { VUE, borne, tourne } from './espace.js';
+import { ENTIERE, annonce, e, ecoute, passager } from './etat.js';
 
 let glissade = 0;
 export const arrete = () => { glissade++; if (passager.lecture) { passager.lecture = false; annonce('lecture'); } };
 // Le curseur reste dans le cube : au-delà, l'image ne change presque plus.
 export function pose({x, y, z}) { const c = v => borne(v, -.55, .55); Object.assign(e, {x:c(x), y:c(y), z:c(z)}); annonce('point'); }
 export function pivote(a, b) { e.vue = tourne(e.vue, a, b); annonce('vue'); }
+export function vueEntiere() { e.vue = VUE; e.loupe = {...ENTIERE}; annonce('vue'); }
 
 // Aller quelque part en traversant ce qui en sépare.
 export function glisse({x, y, z}) {

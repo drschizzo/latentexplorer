@@ -1,9 +1,10 @@
 // node --test 'tests/*.test.mjs'
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, tourne, vers } from '../page/js/espace.js';
+import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, profondeurs, tourne, vers } from '../page/js/espace.js';
 import { ajoute, chemin, duree, film, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
 import { migre, scene, e } from '../page/js/etat.js';
+import { annule, memorise, retablit } from '../page/js/historique.js';
 
 const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
 const idees = n => disposition(n).map(p => ({...p}));
@@ -83,4 +84,22 @@ test('une photo suit son idée jusqu’au serveur, et un texte n’en porte pas'
   assert.deepEqual(film(t, l, 24).idees.map(i => i.photo), ['ab', undefined]);
   e.idees[0].photo = 'ab'; try { assert.equal(scene(e.idees[0]).idees[0].photo, 'ab'); } finally { delete e.idees[0].photo; }
   assert.ok(!('photo' in scene(e.idees[0]).idees[0])); // sinon toutes les vignettes changeraient de clé
+});
+test('changer la profondeur ne sort pas du cube et ne glisse pas de côté', () => {
+  let m = VUE; for (let k = 0; k < 20; k++) {
+    m = tourne(m, .37, .21); const p = {x:.3, y:-.2, z:.45}, [x,y,z] = vers(m, p), bornes = profondeurs(m, p);
+    assert.ok(bornes[0] <= z && z <= bornes[1]);
+    for (const c of bornes) { const q = depuis(m, [x,y,c]); assert.ok(Math.max(...Object.values(q).map(Math.abs)) < .55 + 1e-9); assert.ok(Math.max(...Object.values(q).map(Math.abs)) > .55 - 1e-9); }
+  }
+});
+test('annuler rend les idées et la place du curseur, rétablir les reprend', () => {
+  globalThis.document ??= {hidden:true}; const place = {x:e.x, y:e.y, z:e.z}, graine = e.idees[1].graine;
+  memorise('aller ailleurs'); Object.assign(e, {x:.1, y:.2, z:.3}); memorise('changer de version'); e.idees[1].graine = 42;
+  annule(); assert.equal(e.idees[1].graine, graine); proche(e, {x:.1, y:.2, z:.3});
+  annule(); proche(e, place); retablit(); proche(e, {x:.1, y:.2, z:.3}); retablit(); assert.equal(e.idees[1].graine, 42);
+  annule(); annule();
+});
+test('une frappe continue s’annule d’un coup', () => {
+  const avant = e.idees[0].texte; for (const t of ['a', 'ab', 'abc']) { memorise('modifier une idée', 'ligne'); e.idees[0].texte = t; }
+  annule(); assert.equal(e.idees[0].texte, avant);
 });

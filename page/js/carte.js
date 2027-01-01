@@ -1,22 +1,27 @@
 // L'espace des idées à l'écran : une image par idée, une par hybride, le curseur, le trajet. Tourner ou avancer ne
 // redessine aucune image : elles sont accrochées à l'espace, pas à la vue.
-import { borne, depuis, ecart, hybrides, poids, vers } from './espace.js';
+import { VUE, borne, depuis, hybrides, poids, profondeurs, vers } from './espace.js';
 import { chemin, duree } from './chemin.js';
 import { annonce, e, ecoute, nom, passager, scene } from './etat.js';
-import { arrete, glisse, pivote, pose } from './curseur.js';
+import { arrete, glisse, pivote, pose, vueEntiere } from './curseur.js';
+import { memorise } from './historique.js';
 import { surImage, toile } from './image.js';
 import { montre, surVignette, veut } from './vignettes.js';
 
 const carte = document.querySelector('#carte'), fils = carte.querySelector('.fils'), ctx = fils.getContext('2d');
-const viseur = carte.querySelector('.viseur'), direct = viseur.getContext('2d'), profondeur = document.querySelector('#profondeur');
-const FOCALE = 1.9, LIMITE = .8;
+const viseur = carte.querySelector('.viseur'), direct = viseur.getContext('2d'), profondeur = document.querySelector('#profondeur'), entiere = document.querySelector('#entiere');
+const FOCALE = 1.9, ZOOM = 5;
 let taille = {w:0, h:0}, prevu = false;
 
-const cote = () => .76*Math.min(taille.w, taille.h);
+// Assez petit pour qu'une idée au bord de l'espace reste entière, quelle que soit la vue.
+const cote = () => .68*Math.min(taille.w, taille.h);
 const recul = z => FOCALE/Math.max(.6, FOCALE + z);
-const ecran = ([a,b,c]) => { const k = cote()*recul(c); return [taille.w/2 + a*k, taille.h/2 + b*k]; };
-const monde = (x, y, z) => { const k = cote()*recul(z); return depuis(e.vue, [(x-taille.w/2)/k, (y-taille.h/2)/k, z]); };
+const milieuEcran = () => [taille.w/2 + e.loupe.x*cote(), taille.h/2 + e.loupe.y*cote()];
+const ecran = ([a,b,c]) => { const k = cote()*e.loupe.zoom*recul(c), [x,y] = milieuEcran(); return [x + a*k, y + b*k]; };
+const monde = (x, y, z) => { const k = cote()*e.loupe.zoom*recul(z), [u,v] = milieuEcran(); return depuis(e.vue, [(x-u)/k, (y-v)/k, z]); };
 const ou = ev => { const r = carte.getBoundingClientRect(); return [borne(ev.clientX-r.left, 0, r.width), borne(ev.clientY-r.top, 0, r.height)]; };
+
+const va = lieu => { memorise('aller ailleurs'); glisse(lieu); };
 
 // Un élément accroché à l'espace. `bouge` reçoit la position voulue quand on le fait glisser ; sans lui, glisser tourne la vue.
 function accroche(classe, lieu, {clic, bouge, debut}) {
@@ -41,8 +46,8 @@ const surIdees = new Map(), surHybrides = new Map();
 let melanges = [];
 function recompose() {
   garde(surIdees, e.idees, i => i, i => {
-    const n = accroche('accroche idee', () => i, {clic:() => { passager.choisie = i; annonce('choix'); glisse(i); }, bouge:p => { Object.assign(i, p); annonce('monde'); }});
-    image(n, ''); n.title = 'Cliquer pour y aller et voir ses versions, glisser pour déplacer'; return n;
+    const n = accroche('accroche idee', () => i, {clic:() => { passager.choisie = i; annonce('choix'); va(i); }, debut:() => memorise('déplacer une idée'), bouge:p => { Object.assign(i, p); annonce('monde'); }});
+    image(n, ''); n.title = 'Cliquer pour y aller, glisser pour déplacer'; return n;
   });
   melange();
 }
@@ -52,7 +57,7 @@ const marque = i => rangs.get(i) ?? (rangs.set(i, ++rang), rang);
 function melange() {
   melanges = hybrides(e.idees).map(h => ({...h, cle:h.parents === e.idees ? 'centre' : h.parents.map(marque).sort().join('-')}));
   garde(surHybrides, melanges, h => h.cle, h => {
-    const n = accroche('accroche hybride', () => h, {clic:() => glisse(n.lieu)}); image(n); return n;
+    const n = accroche('accroche hybride', () => h, {clic:() => va(n.lieu)}); image(n); return n;
   });
   melanges.forEach(h => { const n = surHybrides.get(h.cle); n.lieu = h; n.title = h.cle === 'centre' ? 'Toutes les idées' : h.parents.map(nom).join(' × '); n.setAttribute('aria-label', n.title); });
   veut('carte', [...e.idees, ...melanges].map(scene)); illustre();
@@ -99,7 +104,8 @@ function dessine() {
   e.idees.forEach((i,k) => { if (parts[k] > .03) ligne([centre, ecran(vers(e.vue, i))], '#ffd84a', 1 + 5*parts[k]); });
   if (trace.length) { const t = trace.map(p => ecran(vers(e.vue, p))); ligne(t, '#000a', 5); ligne(t, '#7fd1ff', 2.5); }
 
-  const unite = cote()/128, place = (n, lieu, grandeur, ordre = 0) => {
+  // Les images grandissent moins vite que les distances : zoomer écarte celles qui se recouvrent.
+  const unite = cote()*Math.sqrt(e.loupe.zoom)/128, place = (n, lieu, grandeur, ordre = 0) => {
     const p = vers(e.vue, lieu), [x,y] = ecran(p), r = recul(p[2]);
     n.style.transform = `translate(${x}px,${y}px)`; n.style.zIndex = Math.round(1000*r) + ordre;
     if (n.vignette) {
@@ -107,39 +113,51 @@ function dessine() {
       if (n.legende) n.legende.style.transform = `translate(-50%,${64*g - 11}px)`;
     }
   };
-  e.idees.forEach((i,k) => { const n = surIdees.get(i); if (!n) return; place(n, i, .19); n.legende.textContent = nom(i); n.setAttribute('aria-pressed', i === passager.choisie); });
-  melanges.forEach(m => place(surHybrides.get(m.cle), m, .105));
+  e.idees.forEach((i,k) => { const n = surIdees.get(i); if (!n) return; place(n, i, .2); n.legende.textContent = nom(i); n.setAttribute('aria-pressed', i === passager.choisie); });
+  melanges.forEach(m => place(surHybrides.get(m.cle), m, .11));
   balises.forEach((n,k) => place(n, e.trajet.points[k], 0, 3000));
-  viseur.style.transform = `translate(${centre[0]}px,${centre[1]}px) translate(-50%,-50%)`; profondeur.value = ici[2];
+  viseur.style.transform = `translate(${centre[0]}px,${centre[1]}px) translate(-50%,-50%) scale(${grosseur(ici[2])})`;
+  [profondeur.min, profondeur.max] = profondeurs(e.vue, e); profondeur.value = ici[2];
+  entiere.hidden = e.loupe.zoom === 1 && VUE.every((v,k) => Math.abs(v-e.vue[k]) < .01);
 }
 
+// Le curseur aussi rapetisse en s'éloignant.
+const grosseur = z => borne(recul(z), .7, 1.4);
 // Glisser le curseur le déplace face à nous ; glisser ailleurs tourne l'espace ; cliquer dans le vide y amène le curseur.
 let geste = null;
 carte.addEventListener('pointerdown', ev => {
-  if (ev.target === profondeur) return;
-  arrete(); const p = ou(ev), c = ecran(vers(e.vue, e)); geste = {cercle:Math.hypot(p[0]-c[0], p[1]-c[1]) < 38, vide:ev.target === fils || ev.target === carte, depart:p, dernier:p, bouge:false};
+  if (ev.target.closest('.fond, #entiere')) return;
+  arrete(); const p = ou(ev), c = ecran(vers(e.vue, e)); geste = {cercle:Math.hypot(p[0]-c[0], p[1]-c[1]) < 38*grosseur(vers(e.vue, e)[2]), vide:ev.target === fils || ev.target === carte, depart:p, dernier:p, bouge:false};
 });
 carte.onpointermove = ev => {
   if (!geste || !ev.buttons) return;
   const p = ou(ev); if (!geste.bouge && Math.hypot(p[0]-geste.depart[0], p[1]-geste.depart[1]) < 4) return;
-  if (!geste.bouge) { geste.bouge = true; carte.setPointerCapture(ev.pointerId); }
+  if (!geste.bouge) { geste.bouge = true; carte.setPointerCapture(ev.pointerId); if (geste.cercle) memorise('déplacer le curseur'); }
   if (geste.cercle) pose(monde(...p, vers(e.vue, e)[2])); else pivote((p[0]-geste.dernier[0])*.007, (p[1]-geste.dernier[1])*.007);
   geste.dernier = p;
 };
 carte.onpointerup = ev => {
-  if (geste && !geste.bouge && !geste.cercle && geste.vide) glisse(monde(...ou(ev), vers(e.vue, e)[2]));
+  if (geste && !geste.bouge && !geste.cercle && geste.vide) va(monde(...ou(ev), vers(e.vue, e)[2]));
   const fini = geste; setTimeout(() => { if (geste === fini) geste = null; }); // le clic arrive juste après
 };
 carte.onpointercancel = () => geste = null;
-const avance = (a, b, c) => { const q = vers(e.vue, e); pose(depuis(e.vue, [q[0]+a, q[1]+b, borne(q[2]+c, -LIMITE, LIMITE)])); };
-carte.addEventListener('wheel', ev => { ev.preventDefault(); arrete(); avance(0, 0, borne(ev.deltaY*(ev.deltaMode ? 16 : 1), -60, 60)*.0012); }, {passive:false});
+const avance = (a, b) => { memorise('déplacer le curseur', 'avance'); const q = vers(e.vue, e); pose(depuis(e.vue, [q[0]+a, q[1]+b, q[2]])); };
+const enfonce = z => { arrete(); memorise('changer la profondeur', 'profondeur'); const q = vers(e.vue, e); pose(depuis(e.vue, [q[0], q[1], borne(z, ...profondeurs(e.vue, e))])); };
+// Zoomer garde en place ce qui est sous la souris. À l'échelle 1, tout l'espace est visible et centré.
+function zoome(facteur, [x, y] = [taille.w/2, taille.h/2]) {
+  const l = e.loupe, c = cote(), zoom = borne(l.zoom*facteur, 1, ZOOM), f = zoom/l.zoom, bord = (zoom-1)*.6, [u,v] = [(x-taille.w/2)/c, (y-taille.h/2)/c];
+  e.loupe = {zoom, x:borne(u - (u-l.x)*f, -bord, bord), y:borne(v - (v-l.y)*f, -bord, bord)}; annonce('vue');
+}
+// Pincer sur un pavé tactile arrive comme une molette avec ctrl, par plus petits pas.
+carte.addEventListener('wheel', ev => { ev.preventDefault(); zoome(Math.exp(-borne(ev.deltaY*(ev.deltaMode ? 16 : 1), -60, 60)*(ev.ctrlKey ? .01 : .003)), ou(ev)); }, {passive:false});
 carte.onkeydown = ev => {
-  if (ev.target !== carte) return;
-  const f = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]}[ev.key], z = {PageUp:1, PageDown:-1}[ev.key]; if (!f && !z) return;
-  ev.preventDefault(); arrete();
-  if (z) avance(0, 0, z*.03); else if (ev.shiftKey) pivote(f[0]*.08, f[1]*.08); else avance(f[0]*.01, f[1]*.01, 0);
+  if (ev.target !== carte || ev.metaKey || ev.ctrlKey) return;
+  const f = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]}[ev.key], z = {PageUp:1, PageDown:-1}[ev.key], g = {'+':1.25, '=':1.25, '-':.8}[ev.key]; if (!f && !z && !g) return;
+  ev.preventDefault();
+  if (g) zoome(g); else if (z) enfonce(vers(e.vue, e)[2] + z*.03); else if (ev.shiftKey) pivote(f[0]*.08, f[1]*.08); else { arrete(); avance(f[0]*.01, f[1]*.01); }
 };
-profondeur.oninput = () => { arrete(); avance(0, 0, +profondeur.value - vers(e.vue, e)[2]); };
+profondeur.oninput = () => enfonce(+profondeur.value);
+entiere.onclick = vueEntiere;
 
 surVignette(illustre);
 surImage(() => direct.drawImage(toile, 0, 0, viseur.width, viseur.height));
