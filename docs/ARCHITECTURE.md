@@ -18,7 +18,7 @@ une façon de se déplacer ne touche donc pas le serveur ; changer de modèle ne
 | --- | --- |
 | `chemins.py` | Tous les chemins du projet. |
 | `peintre.py` | `Peintre.dessine(scène, côté)` : mélange les textes encodés et les bruits, appelle le modèle. |
-| `photos.py` | Apprend une photo : le texte encodé qui la fait redessiner. Un fichier par photo dans `photos/`. |
+| `photos.py` | Apprend une photo, le texte encodé qui la fait redessiner, et y ramène l'image quand on est près. Un fichier par photo dans `photos/`. |
 | `session.py` | Une page connectée : reçoit les demandes, choisit l'ordre, répond. |
 | `affineur.py` | Lance le processus HD et lui parle. |
 | `affineur_mlx.py` | Le processus HD. N'importe rien du reste : il tourne dans un autre environnement. |
@@ -34,7 +34,7 @@ vidéo s'intercale entre ces demandes, sans les bloquer ; l'apprentissage d'une 
 
 **Une photo est un texte encodé.** L'idée garde sa description dans `texte` et porte en plus `photo`, un identifiant. Le
 processus HD encode l'image (il a l'encodeur de FLUX.2), `photos.py` apprend, puis `Peintre.lit` rend l'un ou l'autre : le
-reste du mélange ne fait pas la différence. Si le fichier manque, ou avec le Neural Engine, la description sert de texte.
+reste du mélange ne fait pas la différence. Quand sa part est grande, `photos.dessine` ramène aussi l'image vers la photo. Si le fichier manque, ou avec le Neural Engine, la description sert de texte.
 
 ## La page, `page/js/`
 

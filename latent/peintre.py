@@ -48,6 +48,7 @@ class Peintre:
     def __init__(self, modele: Path, gpu: bool):
         self.g = Generator.load(modele, device="mps" if gpu else None)
         self.textes: dict[tuple[str, int], TextKV] = {}
+        self.apprises: dict[str, photos.Photo] = {}
         self.ids: dict[str, list[int]] = {}
         self.ecarts: dict[int, tuple] = {}
         self.echelles: dict[tuple[str, int], tuple[float, float]] = {}
@@ -74,17 +75,17 @@ class Peintre:
             self.textes[cle] = self.g.model.encode_text(ids.to(self.g.device), masque.to(self.g.device))
         return self.textes[cle]
 
-    def lit(self, idee: dict, longueur: int) -> tuple[tuple, TextKV, int]:
-        """Sa clé, son texte encodé, et le nombre de jetons qui comptent. Une photo est un texte encodé, appris d'avance."""
+    def lit(self, idee: dict, longueur: int) -> tuple[tuple, TextKV, int, photos.Photo | None]:
+        """Sa clé, son texte encodé, le nombre de jetons qui comptent, et la photo. Une photo est un texte encodé, appris d'avance."""
         photo = idee.get("photo")
         if photo and self.photos:
             cle = (photo, 0)
-            if cle not in self.textes and (appris := photos.charge(photo, self.g.device, self.g.dtype)):
-                self.textes[cle] = appris
-            if cle in self.textes:
-                return cle, self.textes[cle], self.textes[cle].k.shape[3]
+            if photo not in self.apprises and (apprise := photos.charge(photo, self.g.device, self.g.dtype)):
+                self.apprises[photo] = apprise
+            if p := self.apprises.get(photo):
+                return cle, p.texte, p.texte.k.shape[3], p
         cle = (idee["texte"], longueur)
-        return cle, self.encode(*cle), len(self.jetons(idee["texte"]))
+        return cle, self.encode(*cle), len(self.jetons(idee["texte"])), None
 
     def apprend(self, texte: str, latent: bytes) -> photos.Apprentissage:
         return photos.Apprentissage(self.g, self.jetons(texte), latent)
@@ -101,29 +102,31 @@ class Peintre:
         n = modele.k.shape[3]
         return tuple(x[..., :n, :] for x in self.ecarts[graine])
 
-    def melange(self, e: dict) -> tuple[TextKV, torch.Tensor]:
+    def melange(self, e: dict) -> tuple[TextKV, torch.Tensor, list[tuple[float, torch.Tensor]]]:
         idees = e["idees"]
         # Même longueur pour tous les textes, pour que leur encodage ne change pas quand on en mélange d'autres.
         plus_long = max(len(self.jetons(i["texte"])) for i in idees)
         longueur = next(n for n in self.g.lengths if n >= plus_long)
         total = sum(i["poids"] for i in idees)
-        z, rms, textes = 0, 0.0, []
+        z, rms, textes, rappels = 0, 0.0, [], []
         for i in idees:
             w, graine = i["poids"] / total, int(i["graine"])
-            cle, texte, n = self.lit(i, longueur)
+            cle, texte, n, photo = self.lit(i, longueur)
+            if photo and (f := photos.force(w, graine, i["u"], i["v"])):
+                rappels.append((f, photo.latent))
             if cle not in self.echelles:
                 self.echelles[cle] = (texte.k.float().std().item(), texte.v.float().std().item())
             k, v = texte.k, texte.v
-            if variete := e["variete"] * (VARIETE_PHOTO if cle[1] == 0 else 1):
+            if variete := e["variete"] * (VARIETE_PHOTO if photo else 1):
                 (dk, dv), (ek, ev) = self.ecart(graine, texte), self.echelles[cle]
                 k, v = k + INDIVIDU * variete * ek * dk, v + INDIVIDU * variete * ev * dv
-            textes.append((w, k, v, n))
+            textes.append((w * math.exp(photo.biais) if photo else w, k, v, n))
             b = bruit(graine, i["u"], i["v"], e["derive"])
             z = z + w * b
             rms += w * b.square().mean().sqrt().item()
         # La moyenne de deux bruits est plus faible que chacun d'eux ; le modèle attend la pleine amplitude.
         z = z * (rms / z.square().mean().sqrt().item())
-        return (self.boucle(textes, longueur) if isinstance(self.g.model, Engine) else self.cote_a_cote(textes)), z
+        return (self.boucle(textes, longueur) if isinstance(self.g.model, Engine) else self.cote_a_cote(textes)), z, rappels
 
     def cote_a_cote(self, textes: list[tuple]) -> TextKV:
         """Les textes se suivent, et chacun reçoit une part d'attention égale à son poids.
@@ -151,8 +154,12 @@ class Peintre:
     def dessine(self, e: dict, taille: int = 256) -> tuple[bytes, float]:
         """Les pixels RGBA et la durée en ms. `e` : {idees: [{texte, graine, u, v, poids}], variete, derive}."""
         debut = time.perf_counter()
-        texte, z = self.melange(e)
-        latent = flow.sample(self.g.model, z.to(self.g.device, self.g.dtype), texte, levels=self.g.sampling["levels"])
+        texte, z, rappels = self.melange(e)
+        z, niveaux = z.to(self.g.device, self.g.dtype), self.g.sampling["levels"]
+        if rappels:
+            latent = photos.dessine(self.g.model, z, texte, niveaux, rappels)
+        else:
+            latent = flow.sample(self.g.model, z, texte, levels=niveaux)
         image = self.g.decode(latent).cpu()
         if taille != 256:
             image = F.avg_pool2d(image.float(), 256 // taille).round().to(torch.uint8)

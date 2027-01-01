@@ -9,8 +9,8 @@ const $ = s => document.querySelector(s), planche = $('#planche');
 let colonnes = 0;
 
 function graines() {
-  const i = passager.choisie, g = [i.garde];
-  for (let s = i.debut; g.length < 2*colonnes; s++) if (s !== i.garde) g.push(s);
+  const i = passager.choisie, g = i.photo && i.garde !== 1 ? [1, i.garde] : [i.garde]; // la version 1 d'une photo est la photo même
+  for (let s = i.debut; g.length < 2*colonnes; s++) if (!g.includes(s)) g.push(s);
   return g;
 }
 function rafraichit() {

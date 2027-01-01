@@ -26,15 +26,21 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 
 ## Les photos
 
-- **Une photo devient un texte encodé, appris en restant près de sa description** (`latent/photos.py`) : 100 pas, 13 s seuls.
-  L'écart final est d'environ 0,12 écart-type. Essayé sur un chat, une tasse, un visage et un paysage.
+- **Une photo devient un texte encodé, appris en restant près de sa description** (`latent/photos.py`) : 100 pas, 30 s. Essayé
+  sur un chat, une tasse, un visage, un paysage et une façade.
 - **Apprise librement, elle est plus fidèle mais inutilisable** : deux photos donnent un fondu flou, et la photo écrase un texte
   jusqu'à 20 % de part. C'est l'ancrage qui rend les hybrides. D'où la description obligatoire.
+- **On compare ce qu'un modèle de vision reconnaît (DINOv2), pas surtout l'écart moyen.** L'écart moyen seul floute, et une
+  façade haussmannienne devenait un tissage illisible. Poids 3 et 0,3 ; à 3 et 1, le tissage reste.
+- **La description est répétée jusqu'à 32 jetons au moins**, avec un biais qui garde sa part. Seule, la répétition n'aide pas.
+- **Près de l'idée, chaque passage est ramené vers la photo** : rien sous 70 % de part, tout au-dessus de 90 %. Plus bas, deux
+  photos se superposent ; plus lentement, un voile. Il en reste un vers 75 %. Ne pas affaiblir le rappel au dernier passage :
+  les versions s'affadissent.
+- **La version 1, sans dérive, est la photo même** ; les autres versions et la dérive relâchent le rappel, sinon elles n'auraient
+  aucun effet.
 - **Moins bien** : apprendre les vecteurs des mots plutôt que le texte encodé (flou) ; partir de la photo bruitée au lieu du
   bruit pur (la composition reste, les couleurs et le visage changent) ; la description seule (un autre chat).
-- **La variété est réduite à 40 % pour une photo.** À pleine force, elle la rend méconnaissable.
-- **Limites** : la photo est un peu floue en 256, avec parfois une trame ; la HD lui rend du piqué. Face à un texte, elle
-  domine souvent jusqu'à 50 %.
+- **La variété est réduite à 40 % pour une photo.** À pleine force, elle la rendait méconnaissable.
 
 ## La bibliothèque
 

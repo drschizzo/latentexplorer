@@ -27,7 +27,7 @@ class FauxApprentissage:
         return self.fait / 10
 
     def enregistre(self, photo, pixels):
-        s.photos.fichier(photo, ".safetensors").write_bytes(b"")
+        s.photos.fichier(photo, ".photo").write_bytes(b"")
 
 
 class FauxPeintre:
