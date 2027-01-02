@@ -1,0 +1,15 @@
+/* Le cadre du film, 1080 × 1215 : l'image et la liste en haut, l'espace dessous. */
+body { display:flex !important; flex-direction:column; height:1215px !important; overflow:hidden; }
+aside { order:-1; display:grid !important; grid-template-columns:630px 1fr; height:630px; overflow:hidden !important; flex:none; }
+#image { position:static !important; width:630px !important; }
+.corps { padding:24px 27px !important; gap:18px !important; align-content:start; }
+.corps .rang, .corps h2, .corps .note, .corps .aide, .corps label, .titre, .bas, .fond, #entiere, .liste .b { display:none !important; }
+.liste { gap:14px !important; } .liste li { grid-template-columns:auto 1fr !important; }
+.voir .vignette { width:72px !important; height:72px !important; } .liste textarea { height:72px !important; max-height:72px !important; line-height:48px !important; white-space:nowrap !important; }
+#etat { font-size:26px !important; color:#ffd84a !important; font-weight:600; }
+.cartes { display:block !important; flex:1; } .cartes section { display:block !important; } .cartes .bas { display:none !important; }
+.carte { height:585px !important; cursor:none !important; }
+.viseur { width:126px !important; height:126px !important; } .legende { font-size:22px !important; }
+#souris { position:fixed; left:0; top:0; z-index:99999; pointer-events:none; }
+.liste textarea { font-size:21px !important; padding:10px 15px !important; } .legende { max-width:300px !important; } .viseur { border-width:5px !important; }
+.accroche .vignette, .voir .vignette { image-rendering:auto; }
