@@ -50,11 +50,11 @@ export function ajouteIdee(donnees) {
 function pose(lieu) { passager.choisie = null; passager.point = -1; passager.tete = 0; vueEntiere(); Object.assign(e, {x:lieu.x, y:lieu.y, z:lieu.z}); annonce('idees'); }
 // Remplace toute la carte ; l'ancienne, avec son trajet, reste sous « Carte précédente ».
 export function remplaceCarte(nouvelles) {
-  arrete(); memorise('changer de carte'); e.avant = contenu(e); e.idees = range(nouvelles.map(neuve)); e.trajet = trajetVide(); e.carte = null;
+  arrete(); memorise('changer de carte'); e.avant = contenu(e); e.idees = range(nouvelles.map(neuve)); e.trajet = trajetVide(); e.carte = e.couleurs = null;
   pose({x:0, y:0, z:0}); // au centre, tout se mélange
 }
 // Une carte entière, déjà passée par migre().
-export function ouvreCarte(c, lieu = c) { arrete(); memorise('changer de carte'); const avant = contenu(e); Object.assign(e, {carte:null}, contenu(c), {avant}); pose(lieu); }
+export function ouvreCarte(c, lieu = c) { arrete(); memorise('changer de carte'); const avant = contenu(e); Object.assign(e, {carte:null, couleurs:null}, contenu(c), {avant}); pose(lieu); }
 // Garder le mélange sous le curseur. L'idée se pose là où il est : l'image ne change pas, et on peut aussitôt la mélanger à son tour.
 const ici = () => { const l = ideesPleines(); return recette(l, poids(l, e)); };
 $('#garder').onclick = () => {

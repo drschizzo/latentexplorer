@@ -19,7 +19,7 @@ export const range = l => { const d = disposition(l.length); return l.map((i,k) 
 export const trajetVide = () => ({points:[], boucle:false, retour:3, regulier:true});
 
 // Ce qui appartient à une carte : on le retrouve en la rouvrant, et « Carte précédente » le rend. `carte` : sous quel nom elle est enregistrée.
-export const CLES_CARTE = ['idees', 'trajet', 'variete', 'derive', 'carte'];
+export const CLES_CARTE = ['idees', 'trajet', 'variete', 'derive', 'couleurs', 'teinte', 'carte'];
 export const contenu = (s, cles = CLES_CARTE) => Object.fromEntries(cles.filter(c => s[c] != null).map(c => [c, s[c]]));
 
 // Ce qui vient d'une ancienne version : avant la 3D, x et y allaient de 0 à 1 ; `avant` n'était que la liste des idées.
@@ -29,7 +29,7 @@ export function migre(s) {
   const p = plat({x:s.x, y:s.y, z:s.z}), point = p.x === undefined ? idees[0] : p;
   const avant = Array.isArray(s.avant) ? {idees:s.avant.map(i => neuve(plat(i)))} : s.avant;
   return {version:VERSION, x:point.x, y:point.y, z:point.z, vue:s.vue ?? VUE, loupe:s.loupe ?? {...ENTIERE}, hd:s.hd ?? true, variete:s.variete ?? .6, derive:s.derive ?? .39,
-    onglet:s.onglet ?? 'versions', trajet:{...trajetVide(), ...s.trajet}, carte:s.carte ?? null, idees, avant:avant && {trajet:trajetVide(), ...avant}};
+    onglet:s.onglet ?? 'versions', trajet:{...trajetVide(), ...s.trajet}, couleurs:s.couleurs ?? null, teinte:s.teinte ?? .2, carte:s.carte ?? null, idees, avant:avant && {trajet:trajetVide(), ...avant}};
 }
 
 function lit() {
@@ -37,11 +37,11 @@ function lit() {
   return migre(DEPART);
 }
 export const e = typeof localStorage === 'undefined' ? migre(DEPART) : lit();
-// Ce qui ne s'enregistre pas. choisie : l'idée dont on voit les versions ; lecture : le trajet défile.
-export const passager = {choisie:null, lecture:false, tete:0, point:-1};
+// Ce qui ne s'enregistre pas. choisie : l'idée dont on voit les versions ; lecture : le trajet défile ; peindre : glisser sur l'image y peint.
+export const passager = {choisie:null, lecture:false, tete:0, point:-1, peindre:false};
 
 // Les annonces : 'point' (le curseur bouge), 'vue' (l'espace tourne), 'monde' (une image change quelque part),
-// 'idees' (la liste change), 'choix', 'trajet', 'lecture'.
+// 'idees' (la liste change), 'peinture' (ce qu'on a peint sur l'image change), 'choix', 'trajet', 'lecture'.
 const oreilles = [];
 export const ecoute = (sujets, f) => oreilles.push([sujets.split(' '), f]);
 export function annonce(...sujets) {
@@ -66,6 +66,9 @@ export const ideesPleines = () => { const l = e.idees.filter(pleine); return l.l
 export function scene(point) {
   const idees = ideesPleines(); return {idees:melange(idees, poids(idees, point)), variete:e.variete, derive:e.derive};
 }
+// L'image en direct et la vidéo portent en plus ce qu'on a peint. Les vignettes non : la carte montre les idées telles quelles.
+export const reglages = () => ({variete:e.variete, derive:e.derive, ...(e.couleurs && {couleurs:e.couleurs, teinte:e.teinte})});
+export function scenePeinte(point) { const idees = ideesPleines(); return {idees:melange(idees, poids(idees, point), true), ...reglages()}; }
 // Une version se montre sans sa dérive : la planche reste la même quand on fait glisser l'image.
 export const sceneVersion = (idee, graine) => ({idees:melange([{...idee, graine, u:DERIVE, v:DERIVE}], [1]), variete:e.variete, derive:e.derive});
 export const nom = i => i.nom || i.texte || 'Idée vide';

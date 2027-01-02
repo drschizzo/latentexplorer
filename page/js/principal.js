@@ -5,6 +5,7 @@ import './montage.js';
 import './film.js';
 import './idees.js';
 import './photo.js';
+import './peinture.js';
 import './bibliotheque.js';
 import './cartes.js';
 import './visionneuse.js';

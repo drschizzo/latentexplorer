@@ -26,21 +26,23 @@ function composants(i) {
 
 // Pour ces idées : les idées simples qu'elles contiennent, chacune une seule fois, et une fonction qui donne leurs parts à
 // partir de celles des idées. Deux recettes qui partagent un parent ne le font pas lire deux fois au modèle.
-export function decompose(idees) {
+// `peinte` : avec ce qu'on a peint sur l'image. Une idée peinte compte même loin du curseur, et ne se confond pas avec une autre.
+export function decompose(idees, peinte) {
   const rangs = new Map(), simples = [], liens = [];
   idees.forEach((i,k) => composants(i).forEach(({idee, nom, part}) => {
-    const cle = JSON.stringify(idee); if (!rangs.has(cle)) { rangs.set(cle, simples.length); simples.push({idee, nom}); }
+    if (peinte && i.zone) idee = {...idee, zone:i.zone.map(v => court(v*part/100))};
+    const cle = JSON.stringify(idee) + (idee.zone ? k : ''); if (!rangs.has(cle)) { rangs.set(cle, simples.length); simples.push({idee, nom}); }
     liens.push([k, rangs.get(cle), part]);
   }));
   return {simples, parts(w) {
     const p = simples.map(() => 0); liens.forEach(([k, n, part]) => p[n] += w[k]*part);
     const garde = new Set(p.map((v,n) => n).filter(n => p[n] > SEUIL).sort((a,b) => p[b]-p[a]).slice(0, MAX));
-    return p.map((v,n) => garde.has(n) ? v : 0);
+    return p.map((v,n) => garde.has(n) || simples[n].idee.zone ? v : 0);
   }};
 }
-export function melange(idees, w) {
-  const {simples, parts} = decompose(idees);
-  return parts(w).flatMap((p,k) => p ? [{...simples[k].idee, poids:court(p)}] : []);
+export function melange(idees, w, peinte) {
+  const {simples, parts} = decompose(idees, peinte);
+  return parts(w).flatMap((p,k) => p || simples[k].idee.zone ? [{...simples[k].idee, poids:court(p)}] : []);
 }
 
 // La recette d'un mélange, la plus forte part d'abord.

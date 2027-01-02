@@ -196,8 +196,8 @@ class Film:
             suite = parts[min(k + 1, len(parts) - 1)]
             ici = [round(a + (b - a) * (lieu - k), 6) for a, b in zip(parts[k], suite, strict=True)]
             if vue[0] != ici:
-                idees = [i | {"poids": w} for i, w in zip(m["idees"], ici, strict=True) if w > 0]
-                etat = {"idees": idees, "variete": m["variete"], "derive": m["derive"]}
+                idees = [i | {"poids": w} for i, w in zip(m["idees"], ici, strict=True) if w > 0 or "zone" in i]
+                etat = {"idees": idees} | {c: m[c] for c in ("variete", "derive", "couleurs", "teinte") if c in m}
                 pixels, _ = await boucle.run_in_executor(self.fil, peintre.dessine, etat, 256)
                 vue[:] = ici, tableau(pixels, 256)
             temps["image"] += time.monotonic() - depart

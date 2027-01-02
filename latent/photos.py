@@ -64,9 +64,9 @@ def charge(photo: str, appareil, precision) -> Photo | None:
     return Photo(TextKV(k, v, torch.ones(1, k.shape[3], dtype=torch.bool, device=appareil)), t["biais"].item(), latent)
 
 
-def force(part: float, graine: int, u: float, v: float) -> float:
-    """Combien on ramène vers la photo, de 0 à 1. La version 1, sans dérive, est la photo même ; les autres s'en éloignent."""
-    x = min(1.0, max(0.0, (part - RAPPEL[0]) / (RAPPEL[1] - RAPPEL[0])))
+def force(part: torch.Tensor, graine: int, u: float, v: float) -> torch.Tensor:
+    """Combien on ramène vers la photo, de 0 à 1, à chaque endroit. La version 1, sans dérive, est la photo même ; les autres s'en éloignent."""
+    x = ((part - RAPPEL[0]) / (RAPPEL[1] - RAPPEL[0])).clamp(0, 1)
     proche = max(0.0, (math.cos(u - 0.8) + math.cos(v - 0.8)) / 2)  # 0,8 : la dérive de départ, dans etat.js
     return x * x * (3 - 2 * x) * (1.0 if graine == 1 else 0.5) * proche
 

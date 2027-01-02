@@ -1,5 +1,6 @@
 """Du mélange d'idées à l'image : textes encodés, bruits de départ, et passage dans le modèle."""
 
+import json
 import math
 import time
 from functools import lru_cache
@@ -9,10 +10,11 @@ import torch
 import torch.nn.functional as F
 from tiny_image_gen import flow
 from tiny_image_gen.engine import Engine
-from tiny_image_gen.model import GRID, TextKV
+from tiny_image_gen.model import GRID, HEADS, KV_HEADS, TextKV
 from tiny_image_gen.sample import Generator
 
 from . import descripteur, passe, photos
+from .chemins import COULEURS
 from .passe import COUCHES, FORME, Texte
 
 VARIETE_PHOTO = 0.4  # une photo supporte moins d'écart qu'un texte : au-delà, on ne la reconnaît plus
@@ -43,15 +45,36 @@ def bruit(graine: int, u: float, v: float, force: float) -> torch.Tensor:
     return z + force * torch.einsum("i,ichw->chw", poids, d)[None]
 
 
-def parts(idees: list[dict]) -> list[tuple[float, float]]:
-    """La part de chaque idée dans la forme et dans la matière, de somme 1. `effet` règle ce qu'une idée donne à l'une et à l'autre."""
-    poids = [[i["poids"] * x for x in i.get("effet", (1, 1))] for i in idees]
-    forme, matiere = (sum(p) for p in zip(*poids, strict=True))
-    return [(f / forme, m / matiere) for f, m in poids]
+def parts(idees: list[dict], zones: bool = True) -> tuple[torch.Tensor, torch.Tensor]:
+    """La part de chaque idée dans la forme et dans la matière, de somme 1 : deux tableaux, une ligne par idée, une colonne par
+    endroit de l'image, ou une seule si c'est pareil partout.
+
+    `effet` règle ce qu'une idée donne à l'une et à l'autre. `zone` est ce qu'on a peint avec elle : le reste de chaque endroit
+    revient au mélange."""
+    poids = torch.tensor([float(i["poids"]) for i in idees])[:, None]
+    if zones and any("zone" in i for i in idees):
+        peint = torch.tensor([i.get("zone") or [0.0] * GRID**2 for i in idees])
+        peint = peint / peint.sum(0).clamp(min=1)
+        poids = peint + (1 - peint.sum(0)) * poids / poids.sum().clamp(min=1e-6)
+    effets = torch.tensor([i.get("effet", (1, 1)) for i in idees], dtype=torch.float32)
+    # Le plancher évite de diviser par zéro là où aucune idée ne compte.
+    forme, matiere = (p / p.sum(0) for p in (poids.clamp(min=1e-6) * effets.T[:, :, None]))
+    return forme, matiere
 
 
-def par_couche(forme: float, matiere: float) -> torch.Tensor:
-    return torch.tensor([forme] * FORME + [matiere] * (COUCHES - FORME))
+def par_couche(forme: torch.Tensor, matiere: torch.Tensor) -> torch.Tensor:
+    return torch.stack([forme] * FORME + [matiere] * (COUCHES - FORME))
+
+
+def en_grille(part: torch.Tensor) -> torch.Tensor:
+    """Un nombre par endroit, ou un seul, prêt à multiplier un tableau latent."""
+    return part.view(1, 1, GRID, GRID) if part.numel() > 1 else part.view(1, 1, 1, 1)
+
+
+def amplitude(z: torch.Tensor, local: bool) -> torch.Tensor:
+    """La force du bruit, autour de chaque endroit ou partout."""
+    carres = z.square().mean(1, keepdim=True)
+    return (F.avg_pool2d(carres, 5, 1, 2, count_include_pad=False) if local else carres.mean()).sqrt()
 
 
 class Peintre:
@@ -66,6 +89,7 @@ class Peintre:
         self.echelles: dict[tuple[str, int], tuple[float, float]] = {}
         self.moteur = "Neural Engine" if isinstance(self.g.model, Engine) else "GPU"
         self.photos = self.moteur == "GPU"  # le Neural Engine ne sait pas apprendre ; les photos y sont dessinées d'après leur description
+        self.couleurs = torch.tensor(json.loads(COULEURS.read_text())) if COULEURS.exists() else torch.zeros(4, 128)
         # Une première image, pour que l'utilisateur n'attende pas les préparatifs du modèle.
         self.dessine({"idees": [{"texte": "", "graine": 0, "u": 0, "v": 0, "poids": 1}], "variete": 1, "derive": 0})
 
@@ -122,12 +146,14 @@ class Peintre:
         # Même longueur pour tous les textes, pour que leur encodage ne change pas quand on en mélange d'autres.
         plus_long = max(len(self.jetons(i["texte"])) for i in idees)
         longueur = next(n for n in self.g.lengths if n >= plus_long)
+        engine = isinstance(self.g.model, Engine)  # son masque est le même partout : il ignore les zones peintes
+        formes, matieres = parts(idees, zones=not engine)
         z, rms, textes, rappels = 0, 0.0, [], []
-        for i, (forme, matiere) in zip(idees, parts(idees), strict=True):
+        for i, forme, matiere in zip(idees, formes, matieres, strict=True):
             graine = int(i["graine"])
             cle, texte, n, photo = self.lit(i, longueur)
-            if photo and (f := photos.force(min(forme, matiere), graine, i["u"], i["v"])):
-                rappels.append((f, photo.latent))
+            if photo and (f := photos.force(torch.minimum(forme, matiere), graine, i["u"], i["v"])).any():
+                rappels.append((en_grille(f).to(self.g.device), photo.latent))
             if cle not in self.echelles:
                 self.echelles[cle] = (texte.k.float().std().item(), texte.v.float().std().item())
             k, v = texte.k, texte.v
@@ -137,11 +163,20 @@ class Peintre:
             # Une photo répète sa description : sans le biais, elle prendrait plus que sa part.
             textes.append((par_couche(forme, matiere) * (math.exp(photo.biais) if photo else 1), k, v, n))
             b = bruit(graine, i["u"], i["v"], e["derive"])  # le bruit place les formes
-            z = z + forme * b
-            rms += forme * b.square().mean().sqrt().item()
+            z = z + en_grille(forme) * b
+            rms = rms + en_grille(forme) * amplitude(b, False)
         # La moyenne de deux bruits est plus faible que chacun d'eux ; le modèle attend la pleine amplitude.
-        z = z * (rms / z.square().mean().sqrt().item())
-        return (self.boucle(textes, longueur) if isinstance(self.g.model, Engine) else self.cote_a_cote(textes)), z, rappels
+        z = z * rms / amplitude(z, local=formes.shape[1] > 1)
+        if e.get("couleurs"):
+            z = z + self.teinte(e["couleurs"], e["teinte"])
+        return (self.boucle(textes, longueur) if engine else self.cote_a_cote(textes)), z, rappels
+
+    def teinte(self, couleurs: list[int], force: float) -> torch.Tensor:
+        """Ce qu'on ajoute au bruit de départ pour que l'image prenne les couleurs peintes : rouge, vert, bleu et opacité, de 0 à
+        255, à chaque endroit. Le modèle y voit le début d'une image, et la finit à sa façon."""
+        c = torch.tensor(couleurs, dtype=torch.float32).view(GRID**2, 4) / 255
+        latent = torch.cat([c[:, :3] * 2 - 1, torch.ones(GRID**2, 1)], 1) @ self.couleurs
+        return (force * c[:, 3:] * latent).T.view(1, -1, GRID, GRID)
 
     def cote_a_cote(self, textes: list[tuple]) -> Texte:
         """Les textes se suivent, et chacun reçoit une part d'attention égale à son poids.
@@ -152,10 +187,12 @@ class Peintre:
         v = torch.cat([v[..., :n, :] for _, _, v, n in textes], 3)
         vide = -k.shape[3] % 32  # peu de tailles différentes : le GPU prépare un programme pour chacune
         # Un masque flottant s'ajoute aux scores d'attention. Le modèle y met 1 pour l'image, d'où le 1 ici aussi.
-        masque = torch.cat([(1 + poids.log())[:, None].expand(-1, n) for poids, _, _, n in textes], 1)
+        masque = torch.cat([(1 + poids.log())[:, :, None].expand(-1, -1, n) for poids, _, _, n in textes], 2)
         masque = F.pad(F.pad(masque, (0, vide), value=-1e4), (0, GRID * GRID), value=1.0).to(k.device, k.dtype)
+        if masque.shape[1] > 1:
+            masque = masque.repeat(1, HEADS // KV_HEADS, 1)  # les têtes qui lisent les mêmes clés se suivent : voir `attend`
         k, v = (F.pad(x, (0, 0, 0, vide)) for x in (k, v))
-        return Texte(k, v, list(masque[:, None, None, None].unbind(0)))
+        return Texte(k, v, list(masque[:, None, None].unbind(0)))
 
     def boucle(self, textes: list[tuple], longueur: int) -> TextKV:
         """Pour le Neural Engine, qui n'accepte qu'un masque tout ou rien : chaque texte se répète pour remplir la
@@ -163,13 +200,13 @@ class Peintre:
         k = v = 0
         for poids, ki, vi, n in textes:
             places = [i if i < n else 1 + (i - 1) % max(1, n - 1) for i in range(longueur)] if n > 1 else [0] * longueur
-            w = poids.to(ki.device, ki.dtype)[None, :, None, None, None]
+            w = poids.to(ki.device, ki.dtype)[None, :, :, None, None]
             k, v = k + w * ki[..., places, :], v + w * vi[..., places, :]
         return TextKV(k, v, torch.ones(1, longueur, dtype=torch.bool))
 
     @torch.no_grad()
     def dessine(self, e: dict, taille: int = 256) -> tuple[bytes, float]:
-        """Les pixels RGBA et la durée en ms. `e` : {idees: [{texte, graine, u, v, poids}], variete, derive}."""
+        """Les pixels RGBA et la durée en ms. `e` est une scène : voir docs/PROTOCOLE.md."""
         debut = time.perf_counter()
         texte, z, rappels = self.melange(e)
         z, niveaux = z.to(self.g.device, self.g.dtype), self.g.sampling["levels"]

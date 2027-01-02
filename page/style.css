@@ -62,7 +62,8 @@ button.principal { min-width:72px; font-weight:600; }
 #profondeur { flex:1; min-height:0; width:22px; writing-mode:vertical-lr; direction:rtl; cursor:ns-resize; }
 .viseur { position:absolute; left:0; top:0; width:72px; height:72px; border:3px solid var(--vif); border-radius:50%; box-shadow:0 0 0 2px #000a, 0 4px 18px #000; cursor:move; z-index:2600; }
 aside { overflow-y:auto; display:flex; flex-direction:column; }
-#image { position:sticky; top:0; z-index:1; flex:none; display:block; width:100%; aspect-ratio:1; background:var(--plan); cursor:move; touch-action:none; }
+#scene { position:sticky; top:0; z-index:1; flex:none; } #pinceau { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; } #image.peindre { cursor:none; }
+#image { display:block; width:100%; aspect-ratio:1; background:var(--plan); cursor:move; touch-action:none; }
 .corps { padding:16px 20px 24px; display:grid; gap:18px; }
 .aide { margin:0; color:var(--doux); font-size:13px; } .aide a { color:var(--texte); }
 .rang { display:flex; gap:8px; flex-wrap:wrap; }
@@ -148,3 +149,12 @@ input[type=text] { flex:1; min-width:0; font:inherit; color:var(--texte); backgr
 .lien { padding:2px 0; margin-right:12px; border:0; background:none; color:var(--doux); font:inherit; font-size:13px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; } .lien:hover { color:var(--texte); }
 label.b { position:relative; font:inherit; background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 12px; cursor:pointer; } label.b:hover { border-color:var(--doux); } label.b:focus-within { outline:2px solid var(--vif); outline-offset:2px; }
 label.b input[type=file] { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; font-size:0; }
+
+/* Peindre sur l'image */
+#geste { margin-bottom:10px; } #geste h2 { margin:0; color:var(--texte); } #palette { display:grid; gap:10px; }
+.tons { display:flex; flex-wrap:wrap; gap:6px; align-items:center; } #palette-couleurs { display:contents; }
+.ton { position:relative; width:36px; height:36px; padding:0; border:0; border-radius:6px; cursor:pointer; overflow:hidden; } .ton .vignette { width:36px; height:36px; }
+.ton.couleur { width:26px; height:26px; border-radius:50%; box-shadow:inset 0 0 0 1px #fff3; } .ton:hover { outline:2px solid var(--doux); outline-offset:1px; }
+.ton[aria-pressed=true] { outline:2px solid var(--vif); outline-offset:2px; }
+.ton.autre { background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red); } .ton.autre input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+#palette .b { padding:3px 10px; font-size:13px; } #palette .ligne { align-items:center; gap:8px; } #palette .ligne label { flex:1; }

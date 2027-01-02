@@ -48,6 +48,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | --- | --- |
 | `espace.js` | Calculs : parts, voisinages, rotations, dispositions. **Pur**, testé. |
 | `melange.js` | Calculs : de quoi une idée est faite, et les idées simples d'un mélange. **Pur**, testé. |
+| `pinceau.js` | Calculs : ce qu'un coup de pinceau change. **Pur**, testé. |
 | `chemin.js` | Calculs : un trajet et ses temps. **Pur**, testé. |
 | `etat.js` | L'état, son enregistrement, la conversion des anciens formats, les annonces. |
 | `serveur.js` | La connexion. |
@@ -59,6 +60,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `versions.js` | La planche des versions, et les onglets du bas. |
 | `montage.js` | L'éditeur de trajets. |
 | `film.js` | La fenêtre d'export en vidéo. |
+| `peinture.js` | Peindre sur l'image : la palette et le geste. |
 | `photo.js` | La fenêtre d'ajout d'une photo. |
 | `cartes.js` | Les cartes enregistrées sous un nom : la fenêtre « Mes cartes », l'export, l'import. |
 | `idees.js`, `bibliotheque.js` | La liste des idées, la bibliothèque. |
@@ -70,6 +72,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | --- | --- |
 | `point` | le curseur bouge |
 | `vue` | l'espace tourne ou zoome ; aucune image ne change |
+| `peinture` | ce qu'on a peint change : seule l'image en direct est concernée |
 | `monde` | une image change quelque part : texte, graine, dérive, position, réglage |
 | `idees` | la liste des idées change (sous-entend `monde`) |
 | `choix` | une autre idée est choisie pour ses versions |
@@ -83,6 +86,11 @@ mélanges. Son `texte` n'est qu'un nom. Le serveur n'en sait rien : `melange.js`
 **Forme et matière.** Le `role` d'une idée devient un `effet`, deux facteurs qui multiplient sa part : l'un dans les trois premières
 couches d'attention du modèle, l'autre dans les trois dernières. `passe.py` refait pour cela le `forward` du modèle, qui n'accepte
 qu'un masque pour toutes les couches ; `tests/test_peintre.py` vérifie que les deux calculent la même chose.
+
+**La peinture** est une grille de 16 × 16, celle du modèle. Chaque idée garde sa `zone`, si bien qu'annuler, retirer l'idée ou enregistrer
+la carte marche sans rien de plus ; les couleurs sont dans `e.couleurs`. `scenePeinte` l'envoie avec l'image en direct, `film` avec la
+vidéo ; `scene`, pour les vignettes, l'ignore. Au serveur, une zone donne un masque d'attention par endroit (`parts`, dans
+`peintre.py`), et une couleur s'ajoute au bruit de départ (`teinte`), convertie par `donnees/couleurs.json`.
 
 **Les vignettes.** Une vignette est gardée sous sa *scène*, la description exacte envoyée au serveur. Un module appelle
 `veut(nom, scènes)` avec tout ce qu'il montre, et `montre(élément, scène)` pour l'afficher. Le cache ne demande que ce qui

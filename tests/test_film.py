@@ -16,9 +16,10 @@ from latent.film import Film, compose, ffmpeg, place_cles, repartit, sans_teinte
 
 class FauxPeintre:
     def __init__(self):
-        self.vus = []
+        self.vus, self.etats = [], []
 
     def dessine(self, etat, cote):
+        self.etats.append(etat)
         self.vus.append([i["poids"] for i in etat["idees"]])
         gris = round(200 * next((i["poids"] for i in etat["idees"] if i["texte"] == "b"), 0))
         return np.full((cote, cote, 4), gris, np.uint8).tobytes(), 1.0
@@ -61,6 +62,16 @@ class TestFilm(unittest.IsolatedAsyncioTestCase):
     def demande(self, parts, hd=False, cote=512):
         idees = [{"texte": t, "graine": 1, "u": 0, "v": 0} for t in "ab"]
         return {"cote": cote, "ips": 30, "variete": 0.4, "derive": 0.2, "idees": idees, "parts": parts, "images": len(parts), "arcs": [], "hd": hd}
+
+    async def test_la_peinture_suit_tout_le_film(self):
+        m = self.demande([[1.0, 0.0]] * 2, cote=256) | {"couleurs": [255] * 1024, "teinte": 0.2}
+        m["idees"][1]["zone"] = [0.5] * 256
+        self.film.lance(m)
+        await self.film.tache
+        self.assertEqual(self.recus[-1]["etat"], "fini")
+        for etat in self.p.etats:
+            self.assertEqual([i["texte"] for i in etat["idees"]], ["a", "b"])  # une part nulle, mais peinte
+            self.assertEqual((etat["teinte"], len(etat["couleurs"])), (0.2, 1024))
 
     def images(self):
         chemin = self.dossier / self.recus[-1]["nom"]

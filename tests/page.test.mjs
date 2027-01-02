@@ -5,6 +5,7 @@ import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, profondeu
 import { ajoute, chemin, duree, film, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
 import { migre, scene, e } from '../page/js/etat.js';
 import { melange, nomCourt, recette } from '../page/js/melange.js';
+import { gomme, peintCouleur, peintIdee, tache } from '../page/js/pinceau.js';
 import { annule, memorise, retablit } from '../page/js/historique.js';
 
 const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
@@ -132,4 +133,17 @@ test('un rôle règle ce que l’idée donne, et survit au mélange gardé', () 
   assert.deepEqual(m.map(i => i.effet), [[1,.02], [.02,1], undefined]); assert.ok(!('effet' in m[2])); // sinon les vignettes changeraient de clé
   const g = I('g', {parents:recette(l, [.4,.4,.2])}); assert.deepEqual(melange([g], [1]), m);
   assert.deepEqual(melange([{...g, role:'matiere'}], [1]).map(i => i.effet), [[.02,.02], [.001,1], [.02,1]]);
+});
+test('peindre : une idée prend la place des autres, la gomme rend tout', () => {
+  const a = I('a'), b = I('b'), c = I('c'), t = tache(.5, .5, .5, .5, .2), centre = 8*16+8; assert.equal(t[centre], 1); assert.equal(t[0], 0);
+  peintIdee([a,b,c], a, t); assert.equal(a.zone[centre], 100); assert.ok(!b.zone);
+  peintIdee([a,b,c], b, t); assert.ok(!a.zone?.[centre]); assert.equal(b.zone[centre], 100);
+  peintIdee([a,b,c], a, tache(0, .5, .5, .5, .1)); a.zone.forEach((v,n) => assert.ok(v + (b.zone?.[n] ?? 0) <= 101));
+  const rouge = peintCouleur(null, [200,0,0], t); assert.deepEqual(rouge.slice(4*centre, 4*centre+4), [200,0,0,255]); assert.equal(rouge[3], 0);
+  assert.equal(gomme([a,b,c], rouge, t.map(() => 1)), null); assert.ok(!a.zone && !b.zone);
+});
+test('une idée peinte va au serveur même loin du curseur, sans changer les vignettes', () => {
+  const l = [I('a'), I('loin', {zone:Array(256).fill(50)})]; assert.equal(melange(l, [1,0]).length, 1);
+  const m = melange(l, [1,0], true); assert.equal(m.length, 2); assert.equal(m[1].poids, 0); assert.equal(m[1].zone[0], .5);
+  const g = I('g', {parents:recette([I('x'), I('y')], [.75,.25]), zone:Array(256).fill(100)}); assert.deepEqual(melange([g], [1], true).map(i => i.zone[0]), [.75,.25]);
 });

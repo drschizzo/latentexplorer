@@ -2,6 +2,7 @@
 
 Le modèle a six couches d'attention par passage. Les trois premières placent les formes, les trois dernières les couvrent de
 matière : donner des parts différentes aux deux moitiés met la matière d'une idée sur la forme d'une autre.
+Un masque peut aussi différer d'un endroit de l'image à l'autre : c'est le pinceau.
 
 Le `forward` du modèle n'accepte qu'un masque pour toutes les couches ; celui-ci refait le même calcul avec un masque par couche.
 """
@@ -18,7 +19,7 @@ FORME = 3  # combien, au début, placent les formes
 class Texte(NamedTuple):
     k: torch.Tensor  # [1, couches, têtes, jetons, dimension]
     v: torch.Tensor
-    masques: list[torch.Tensor]  # un par couche, ajouté aux scores d'attention : [1, 1, 1, jetons + image]
+    masques: list[torch.Tensor]  # un par couche, ajouté aux scores d'attention : [1, 1, 1 ou 2 × image, jetons + image]
 
 
 def passe(reseau: TinyImageModel, z: torch.Tensor, t: float, texte: Texte) -> torch.Tensor:

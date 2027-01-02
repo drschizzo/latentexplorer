@@ -114,9 +114,9 @@ export function propose(idees, hybrides, hasard = Math.random) {
 // nombre d'images du film : une boucle a une ligne de plus, le retour au départ, qu'on ne filme pas deux fois.
 // `arcs` (rythme régulier) : entre quelles images le serveur peut répartir le mouvement, et si on y part ou arrive à l'arrêt.
 export function film(trajet, idees, ips) {
-  const {points, boucle, regulier} = trajet, {simples, parts} = decompose(idees), lieu = chemin(trajet, regulier ? idees : null), images = Math.max(1, Math.round(duree(trajet)*ips) + (boucle ? 0 : 1));
+  const {points, boucle, regulier} = trajet, {simples, parts} = decompose(idees, true), lieu = chemin(trajet, regulier ? idees : null), images = Math.max(1, Math.round(duree(trajet)*ips) + (boucle ? 0 : 1));
   const tout = Array.from({length:images + (boucle ? 1 : 0)}, (_,k) => parts(poids(idees, lieu(k/ips))).map(w => Math.round(w*1e5)/1e5));
-  const utiles = simples.map((_,i) => i).filter(i => tout.some(l => l[i])), n = points.length;
+  const utiles = simples.map((_,i) => i).filter(i => simples[i].idee.zone || tout.some(l => l[i])), n = points.length;
   const arcs = !regulier || n < 2 ? [] : points.slice(0, boucle ? n : n-1).map((p,k) => {
     const q = points[(k+1)%n];
     return [depart(p)*ips, (k+1 < n ? q.t : duree(trajet))*ips, !!p.pause || (!boucle && k === 0), !!q.pause || (!boucle && k === n-2)];

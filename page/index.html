@@ -48,7 +48,7 @@
   </section>
 </main>
 <aside>
-  <canvas id="image" width="256" height="256" tabindex="0" aria-label="Image courante. Glisser, ou flèches, pour dériver."></canvas>
+  <div id="scene"><canvas id="image" width="256" height="256" tabindex="0" aria-label="Image courante. Glisser, ou flèches, pour dériver."></canvas><canvas id="pinceau"></canvas></div>
   <div class="corps">
     <div class="ligne"><div id="etat" role="status">Chargement du modèle…</div><label class="c" id="hd-zone" title="Redessine l’image en plus fin dès que le curseur s’arrête" hidden><input type="checkbox" id="hd"> HD à l’arrêt</label></div>
     <div class="rang">
@@ -56,15 +56,20 @@
       <button class="b" id="agrandit">Agrandir</button>
       <button class="b" id="png" title="Enregistre l’image affichée">Enregistrer</button>
     </div>
+    <section id="sur-image">
+      <div class="choix" id="geste" role="group" aria-label="Ce que fait glisser sur l’image"><h2>Glisser sur l’image</h2><button type="button" data-geste="derive" title="Transforme l’idée la plus proche du curseur">Dériver</button><button type="button" data-geste="peindre" title="Place une idée ou une couleur où vous voulez">Peindre</button></div>
+      <label class="g" id="derive-zone" title="À quel point glisser sur l’image la transforme">Force <input type="range" id="derive" min="0" max="1.1" step="0.01"></label>
+      <div id="palette" hidden>
+        <div class="tons" id="palette-idees"></div>
+        <div class="tons"><span id="palette-couleurs"></span><label class="ton couleur autre" title="Une autre couleur"><input type="color" id="couleur" value="#e78fb3" aria-label="Une autre couleur"></label></div>
+        <div class="ligne"><label class="g">Taille <input type="range" id="grosseur" min="0.1" max="0.7" step="0.01" value="0.3"></label><button type="button" class="b" id="gomme">Gomme</button><button type="button" class="b" id="peint-vide">Tout effacer</button></div>
+        <label class="g" id="teinte-zone" title="À quel point l’image suit les couleurs peintes" hidden>Couleurs <input type="range" id="teinte" min="0.08" max="0.6" step="0.01"></label>
+      </div>
+    </section>
     <section>
       <div class="ligne"><h2>Idées</h2><span class="note">À écrire en anglais</span></div>
       <div class="rang"><button class="b" id="ajout" title="Écrire une nouvelle idée">+ Idée</button><button class="b" id="photo-ouvre" title="Ajouter une photo comme idée" hidden>+ Photo</button><button class="b" id="ouvre" hidden>Bibliothèque</button><button class="b" id="surprise" title="Remplace la carte par huit idées au hasard" hidden>Surprends-moi</button><button class="b" id="retour" hidden>Carte précédente</button></div>
       <ul class="liste" id="liste"></ul>
-    </section>
-    <section>
-      <h2>Dérive</h2>
-      <p class="aide">Glissez sur l’image pour transformer l’idée la plus proche du curseur.</p>
-      <label class="g">Force <input type="range" id="derive" min="0" max="1.1" step="0.01"></label>
     </section>
   </div>
 </aside>

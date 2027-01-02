@@ -5,6 +5,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 PAGE = RACINE / "page"
 DONNEES = RACINE / "donnees"
+COULEURS = DONNEES / "couleurs.json"  # mesuré par outils/couleurs.py
 FILMS = RACINE / "films"  # les vidéos exportées, hors du dépôt
 PHOTOS = RACINE / "photos"  # les photos ajoutées et ce qu'on en a appris, hors du dépôt
 CARTES = RACINE / "cartes"  # les cartes enregistrées, hors du dépôt

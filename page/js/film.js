@@ -1,7 +1,7 @@
 // L'export d'un trajet en vidéo. Le serveur travaille seul : on peut continuer à explorer, ou même recharger la page.
 import { duree, film } from './chemin.js';
 import { arrete } from './curseur.js';
-import { e, ecoute, ideesPleines } from './etat.js';
+import { e, ecoute, ideesPleines, reglages } from './etat.js';
 import { envoie, infos, quand } from './serveur.js';
 
 const $ = s => document.querySelector(s), fenetre = $('#film');
@@ -42,7 +42,7 @@ $('#film-ferme').onclick = () => fenetre.close();
 fenetre.onclose = () => $('#film-vue').pause();
 for (const s of ['#film-cote', '#film-ips', '#film-hd']) $(s).onchange = affiche;
 $('#film-lance').onclick = () => {
-  demande = envoie({genre:'film', cote:cote(), ips:ips(), variete:e.variete, derive:e.derive, hd:hd(), ...prepare()}); nouvelles = null; affiche();
+  demande = envoie({genre:'film', cote:cote(), ips:ips(), ...reglages(), hd:hd(), ...prepare()}); nouvelles = null; affiche();
 };
 $('#film-stop').onclick = () => envoie({genre:'film_stop'});
 quand('message', m => { if (m.film) { nouvelles = m.film; demande = false; affiche(); } });

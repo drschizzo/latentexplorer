@@ -21,6 +21,24 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Une matière s'écrit comme un objet** : « an object made of green moss » couvre tout le piano ; « moss and ferns » pose des fougères
   à côté ; un gros plan de la mousse, ou le seul mot « gold », n'a presque pas d'effet. D'où le conseil dans la liste.
 
+## Peindre
+
+- **Peindre avec une idée = un masque d'attention par endroit.** Une chouette se pose dans la lavande, un piano se couvre de fougères,
+  avec leur ombre et leur lumière : les endroits de l'image se voient entre eux. Aucun ralentissement (74 ms avec ou sans).
+- **Le bruit des idées peintes se mélange aussi par endroits**, et son amplitude se corrige localement. L'effet est faible, mais évite des
+  raccords ternes.
+- **Essayé et écarté** : adoucir le masque au dernier passage (pas de différence visible) ; n'agir que sur la matière (l'idée disparaît) ;
+  quadrupler le poids de la zone (plus net, mais l'idée ne se fond plus).
+- **Une couleur s'ajoute au bruit de départ.** Ramener l'image devinée vers le croquis, comme pour les photos, laissait un voile ou
+  effaçait le visage ; ne corriger que la teinte devinée avait peu d'effet. À 0,15, un ciel peint en orange reste un ciel ; à 0,3, il
+  devient un champ ; à 0,5, la couleur est très fidèle et la matière s'aplatit. Réglage de départ : 0,2.
+- **La couleur devient latente par une simple table de 4 × 128 nombres** (`outils/couleurs.py`), ajustée sur la bibliothèque. Pas
+  besoin de l'encodeur de FLUX.2, lent et facultatif ; les aplats rendus ont la bonne couleur.
+- **Un seul outil pour les idées et les couleurs**, à la place de « pinceau » et « croquis » séparés : même geste, même gomme.
+- **La peinture appartient à la carte, pas à un point de l'espace**, et les vignettes ne la montrent pas : sinon chaque coup de pinceau
+  en referait vingt-cinq. Un mélange gardé ne la garde pas non plus.
+- **Le Neural Engine ne peint que des couleurs** : son masque est le même partout.
+
 ## Les mélanges gardés
 
 - **Une recette, pas une image.** Garder l'image et la réapprendre comme une photo prendrait 30 s et perdrait les versions. La recette

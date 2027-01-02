@@ -98,7 +98,7 @@ class Session:
             return
         await self.ws.send_json({"pret": peintre.moteur, "hd": list(COTES_HD) if self.affineur.disponible else [],
                                  "film": bool(self.film.ffmpeg), "photos": self.affineur.disponible and peintre.photos,
-                                 "descriptions": descripteur.disponible()})
+                                 "descriptions": descripteur.disponible(), "pinceau": peintre.photos})
         self.film.auditeurs.add(self.ws.send_json)
         if self.film.nouvelles:
             await self.ws.send_json({"film": self.film.nouvelles})

@@ -13,12 +13,12 @@
 - Cartes enregistrées sous un nom, exportées et relues
 - Un mélange gardé comme idée, et recroisé
 - Une idée qui ne donne que sa forme, ou que sa matière
+- Peindre sur l'image, avec une idée ou une couleur
 
 ## Idées, non décidées
 
 - Régler la dérive et la variété le long du trajet
 - SeedVR2 pour dépasser 1536
-- Un pinceau : mélanger différemment selon l'endroit de l'image
 - Régler la netteté des frontières entre idées
 
 ## Jamais vérifié

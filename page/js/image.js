@@ -1,6 +1,6 @@
 // L'image en direct, sa dérive, et le rendu HD à l'arrêt.
 import { ecart } from './espace.js';
-import { annonce, e, ecoute, passager, scene } from './etat.js';
+import { annonce, e, ecoute, passager, scenePeinte } from './etat.js';
 import { memorise } from './historique.js';
 import { HD, IMAGE, envoie, infos, quand } from './serveur.js';
 
@@ -17,9 +17,9 @@ export const rendu = {id:0, cote:256};
 function demande() {
   if (enVol || !sale || !infos.pret) return;
   sale = false; enVol = true; clearTimeout(minuteurHD);
-  envoie({genre:'image', id:++numero, ...scene(e)});
+  envoie({genre:'image', id:++numero, ...scenePeinte(e)});
 }
-ecoute('point monde idees', () => { sale = true; demande(); });
+ecoute('point monde idees peinture', () => { sale = true; demande(); });
 quand('pret', () => { enVol = false; sale = true; demande(); });
 quand('perdu', () => { enVol = false; dit('Serveur arrêté. Nouvelle tentative…'); });
 
@@ -60,7 +60,7 @@ $('#hd').onchange = () => { e.hd = $('#hd').checked; if (e.hd) prevoitHD(); else
 export const proche = () => e.idees.reduce((a,b) => ecart(b, e) < ecart(a, e) ? b : a);
 function derive(dx, dy) { const i = proche(); memorise('faire dériver l’image', 'derive'); i.u += dx*.008; i.v += dy*.008; annonce('monde'); }
 toile.onpointerdown = ev => toile.setPointerCapture(ev.pointerId);
-toile.onpointermove = ev => { if (toile.hasPointerCapture(ev.pointerId)) derive(ev.movementX, ev.movementY); };
+toile.onpointermove = ev => { if (!passager.peindre && toile.hasPointerCapture(ev.pointerId)) derive(ev.movementX, ev.movementY); };
 toile.onkeydown = ev => {
   const f = {ArrowLeft:[-8,0], ArrowRight:[8,0], ArrowUp:[0,-8], ArrowDown:[0,8]}[ev.key]; if (!f) return;
   ev.preventDefault(); derive(...f);

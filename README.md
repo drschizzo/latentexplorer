@@ -13,7 +13,10 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
   « Forme » près d'une porcelaine « Matière » devient une chaise en porcelaine.
 - **Garder comme idée** : fait du mélange sous le curseur une idée à part entière, avec ses versions, à croiser à son tour.
 - **Versions** : chaque idée en a une infinité ; choisir une idée dans la liste pour les voir. « Variété » règle leurs différences.
-- **Dérive** : glisser sur l'image déplace la composition.
+- **Dériver** : glisser sur l'image déplace la composition.
+- **Peindre** : choisir une idée ou une couleur, puis peindre sur l'image. L'idée prend la place peinte et s'y fond : une chouette
+  dans un champ de lavande. Une couleur est une consigne, que le modèle suit à sa façon. La peinture reste en place quand on
+  déplace le curseur, et le reste de l'image change autour ; les vidéos la gardent.
 - **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer.
 - **Vidéo** : « Exporter en vidéo » crée un MP4 du trajet en 256, 512 ou 1024, avec ou sans détails HD. Les fichiers restent
   dans `films/`.
