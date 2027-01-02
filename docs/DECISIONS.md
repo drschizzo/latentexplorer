@@ -201,6 +201,11 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   que l'original : pire écart 4,6 contre 1,9, et 7,3 contre 3,5.
 - **Il sait en revanche animer un hybride seul** : à partir d'une image mi-renard mi-chouette, l'animal cligne des yeux et tourne la tête
   pendant 4 s en restant lui-même. Environ 2 min par vidéo sur M1 Max 32 Go, 13 Go de mémoire GPU au décodage, 28 Go de poids.
+- **Un arrêt animé se raccorde sans à-coup** (prototype, hors de l'application) : la même image au début et à la fin des 97, puis
+  l'écart qui reste avec l'image d'arrêt (6 à 8 sur 255) ajouté aux 10 premières et 10 dernières images, en s'effaçant. Aux raccords,
+  0 à 0,3 au lieu de 6 à 8. La consigne vient du modèle qui décrit les photos, plus une phrase de mouvement.
+- **Tenu aux deux bouts, il bouge moins** : l'hybride tourne la tête et revient, mais le phare reste presque figé. Une consigne
+  précise y ajoute des mouettes, pas les vagues demandées.
 
 ## La vitesse
 
