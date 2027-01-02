@@ -1,9 +1,9 @@
 // Annuler et rétablir : les idées, le trajet, les réglages et la place du curseur, dans une seule pile.
 import { ecart } from './espace.js';
-import { annonce, e, passager } from './etat.js';
+import { CLES_CARTE, annonce, e, passager } from './etat.js';
 import { arrete, glisse } from './curseur.js';
 
-const MAX = 80, GROUPE = 1000, CLES = ['idees', 'trajet', 'avant', 'variete', 'derive'];
+const MAX = 80, GROUPE = 1000, CLES = [...CLES_CARTE, 'avant'];
 const passe = [], futur = [];
 const contenu = () => JSON.stringify(CLES.map(c => e[c] ?? null));
 const photo = nom => ({nom, contenu:contenu(), x:e.x, y:e.y, z:e.z, tete:passager.tete, point:passager.point});

@@ -24,6 +24,15 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Un hybride est à mi-chemin de deux idées voisines** (aucune autre n'est plus près du milieu), plus un au centre.
 - **La planche des versions suit le choix, pas le déplacement**, et montre les versions sans leur dérive, pour rester stable.
 
+## Les cartes enregistrées
+
+- **Des fichiers sur l'ordinateur, pas dans le navigateur.** La carte en cours reste enregistrée toute seule dans le navigateur ;
+  une carte à garder ne doit pas dépendre de lui, ni du port.
+- **Enregistrer est un geste, pas un automatisme.** Une carte ouverte reste comme on l'a enregistrée tant qu'on ne la met pas à jour :
+  on peut donc y essayer n'importe quoi. « Surprends-moi » et les voyages ne remplissent pas la liste.
+- **Un seul trajet par carte.** Pour en garder deux, enregistrer la carte sous deux noms.
+- **Les photos n'accompagnent pas une carte exportée** : ailleurs, leur description prend le relais.
+
 ## Les gestes
 
 - **La carte déplace, la liste modifie.** Choisir une idée dans la liste, changer sa version ou en ajouter une y amenait le

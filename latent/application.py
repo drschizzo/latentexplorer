@@ -4,7 +4,6 @@ import asyncio
 import contextlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from starlette.applications import Starlette
 from starlette.routing import Mount, WebSocketRoute
@@ -12,8 +11,10 @@ from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket
 
 from .affineur import Affineur
-from .chemins import DONNEES, FILMS, PAGE, PHOTOS
+from .cartes import Cartes
+from .chemins import CARTES, DONNEES, FILMS, PAGE, PHOTOS
 from .film import Film
+from .origine import notre_page
 from .peintre import Peintre
 from .session import Session
 
@@ -27,7 +28,7 @@ class Fichiers(StaticFiles):
         return reponse
 
 
-def application(modele: Path, gpu: bool) -> Starlette:
+def application(modele: Path, gpu: bool, cartes: Path = CARTES) -> Starlette:
     fil = ThreadPoolExecutor(1, thread_name_prefix="modele")  # un seul fil : le modèle ne se partage pas
 
     @contextlib.asynccontextmanager
@@ -43,8 +44,7 @@ def application(modele: Path, gpu: bool) -> Starlette:
         fil.shutdown(wait=False, cancel_futures=True)
 
     async def session(ws: WebSocket) -> None:
-        # Un navigateur laisse n'importe quel site ouvrir une connexion vers localhost : on n'accepte que notre page.
-        if urlsplit(ws.headers.get("origin", "")).netloc != ws.headers.get("host"):
+        if not notre_page(ws.headers):
             await ws.close()
             return
         await ws.accept()
@@ -53,6 +53,7 @@ def application(modele: Path, gpu: bool) -> Starlette:
     app = Starlette(
         routes=[
             WebSocketRoute("/ws", session),
+            *Cartes(cartes).adresses(),
             Mount("/donnees", Fichiers(directory=DONNEES)),
             Mount("/films", Fichiers(directory=FILMS, check_dir=False)),
             Mount("/photos", Fichiers(directory=PHOTOS, check_dir=False)),

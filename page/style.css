@@ -12,7 +12,7 @@ body { margin:0; height:100dvh; background:var(--fond); color:var(--texte); font
 .onglets button:hover { color:var(--texte); } .onglets button[aria-selected=true] { color:var(--texte); border-color:var(--vif); }
 [role=tabpanel] { min-width:0; } [hidden] { display:none !important; }
 .outils { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 14px; min-height:54px; }
-.outils p { flex:1; margin:0; color:var(--doux); font-size:13px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .titre a { color:var(--texte); }
+.outils p { flex:1; margin:0; color:var(--doux); font-size:13px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .titre a { color:var(--texte); font-size:13px; white-space:nowrap; }
 .note { color:var(--doux); font-size:13px; } label.c input[type=range] { width:130px; }
 .ligne { display:flex; align-items:baseline; justify-content:space-between; gap:12px; } .outils b { color:var(--texte); font-weight:600; }
 /* Une vignette : des calques qui se remplacent en fondu. */
@@ -128,3 +128,16 @@ a.b { color:var(--texte); background:var(--plan); border:1px solid var(--trait);
 #photo .cadre:hover { border-color:var(--texte); } #photo .cadre:focus-within { outline:2px solid var(--vif); outline-offset:2px; }
 #photo .cadre input { position:absolute; inset:0; opacity:0; cursor:pointer; font-size:0; }
 #photo textarea { display:block; resize:none; width:100%; margin-top:6px; font:inherit; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 10px; }
+
+/* Les cartes enregistrées */
+.fiche { width:min(460px,94vw); max-height:92dvh; padding:0; border:1px solid var(--trait); border-radius:10px; background:var(--fond); color:var(--texte); } .fiche.large { width:min(760px,94vw); }
+.fiche::backdrop { background:#000a; } .fiche .tete h2 { flex:1; } .fiche p { margin:0; color:var(--doux); font-size:13px; } .fiche p:empty { display:none; }
+#carte-form { flex-wrap:nowrap; }
+input[type=text] { flex:1; min-width:0; font:inherit; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 10px; }
+#cartes-liste { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px 12px; }
+.carte-ouvre { display:block; width:100%; padding:0; border:0; background:none; color:var(--texte); font:inherit; font-size:13px; line-height:1.35; text-align:left; cursor:pointer; }
+.carte-ouvre img { display:block; width:100%; aspect-ratio:1; border-radius:6px; margin-bottom:6px; background:var(--plan); } .carte-ouvre:hover img { box-shadow:0 0 0 2px var(--texte); } .carte-ouvre[aria-current=true] img { box-shadow:0 0 0 3px var(--vif); }
+.carte-ouvre b { display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .carte-ouvre span { color:var(--doux); }
+.lien { padding:2px 0; margin-right:12px; border:0; background:none; color:var(--doux); font:inherit; font-size:13px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; } .lien:hover { color:var(--texte); }
+label.b { position:relative; font:inherit; background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 12px; cursor:pointer; } label.b:hover { border-color:var(--doux); } label.b:focus-within { outline:2px solid var(--vif); outline-offset:2px; }
+label.b input[type=file] { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; font-size:0; }

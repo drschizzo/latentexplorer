@@ -25,7 +25,9 @@ une façon de se déplacer ne touche donc pas le serveur ; changer de modèle ne
 | `affineur_mlx.py` | Le processus HD. N'importe rien du reste : il tourne dans un autre environnement. |
 | `recalage.py` | Superpose l'image HD à l'original, que le grand modèle décale un peu. |
 | `film.py` | L'export d'un trajet en vidéo, par ffmpeg. Un seul à la fois ; il continue si la page se recharge. |
-| `application.py` | Les adresses : la page, `/donnees`, `/films`, `/photos`, `/ws`. N'accepte que les connexions venant de notre page. |
+| `cartes.py` | Les cartes enregistrées : un fichier JSON par carte, dans `cartes/`. Ne regarde pas ce qu'elles contiennent. |
+| `origine.py` | Reconnaît notre page : un autre site ne doit ni se connecter, ni écrire. |
+| `application.py` | Les adresses : la page, `/donnees`, `/films`, `/photos`, `/cartes`, `/ws`. |
 
 `serveur.py`, à la racine, ne fait que lire les options et lancer l'application.
 
@@ -56,6 +58,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `montage.js` | L'éditeur de trajets. |
 | `film.js` | La fenêtre d'export en vidéo. |
 | `photo.js` | La fenêtre d'ajout d'une photo. |
+| `cartes.js` | Les cartes enregistrées sous un nom : la fenêtre « Mes cartes », l'export, l'import. |
 | `idees.js`, `bibliotheque.js` | La liste des idées, la bibliothèque. |
 | `visionneuse.js` | La très haute résolution. |
 
@@ -77,7 +80,9 @@ Un module ne modifie pas l'affichage d'un autre : il annonce.
 manque ; l'ancienne image reste visible jusqu'à l'arrivée de la nouvelle.
 
 **L'enregistrement.** `localStorage`, clé `explorateur-latent`. Tout changement de format passe par `migre()` et un test.
-L'adresse compte : `localhost` et `127.0.0.1`, ou deux ports, ont chacun leur carte.
+L'adresse compte : `localhost` et `127.0.0.1`, ou deux ports, ont chacun leur carte en cours.
+`CLES_CARTE` (`etat.js`) est la liste de ce qui appartient à une carte : les cartes enregistrées, « Carte précédente » et l'annulation
+s'en servent. Ce qui s'y ajoute les suit donc partout. Une carte relue d'un fichier passe aussi par `migre()`.
 
 ## Ajouter une fonctionnalité
 

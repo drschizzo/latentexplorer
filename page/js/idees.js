@@ -1,7 +1,7 @@
 // La liste des idées : les écrire, en ajouter, en retirer, changer toute la carte. Rien ici ne déplace le curseur, sauf la
 // vignette d'une idée, qui y va, et changer de carte.
 import { placeLibre } from './espace.js';
-import { annonce, e, ecoute, neuve, nom, passager, range, scene, trajetVide } from './etat.js';
+import { annonce, contenu, e, ecoute, neuve, nom, passager, range, scene, trajetVide } from './etat.js';
 import { arrete, glisse, vueEntiere } from './curseur.js';
 import { memorise } from './historique.js';
 import { montre, surVignette } from './vignettes.js';
@@ -35,10 +35,12 @@ export function ajouteIdee(donnees) {
 function pose(lieu) { passager.choisie = null; passager.point = -1; passager.tete = 0; vueEntiere(); Object.assign(e, {x:lieu.x, y:lieu.y, z:lieu.z}); annonce('idees'); }
 // Remplace toute la carte ; l'ancienne, avec son trajet, reste sous « Carte précédente ».
 export function remplaceCarte(nouvelles) {
-  arrete(); memorise('changer de carte'); e.avant = {idees:e.idees, trajet:e.trajet}; e.idees = range(nouvelles.map(neuve)); e.trajet = trajetVide();
+  arrete(); memorise('changer de carte'); e.avant = contenu(e); e.idees = range(nouvelles.map(neuve)); e.trajet = trajetVide(); e.carte = null;
   pose({x:0, y:0, z:0}); // au centre, tout se mélange
 }
+// Une carte entière, déjà passée par migre().
+export function ouvreCarte(c, lieu = c) { arrete(); memorise('changer de carte'); const avant = contenu(e); Object.assign(e, {carte:null}, contenu(c), {avant}); pose(lieu); }
 $('#ajout').onclick = () => { ajouteIdee({texte:''}); $('#liste li:last-child textarea').focus(); };
-$('#retour').onclick = () => { arrete(); memorise('changer de carte'); const {idees, trajet} = e.avant; e.avant = {idees:e.idees, trajet:e.trajet}; Object.assign(e, {idees, trajet}); pose(e.idees[0]); };
+$('#retour').onclick = () => ouvreCarte(e.avant, e.avant.idees[0]);
 $('#repartir').onclick = () => { arrete(); memorise('répartir les idées'); range(e.idees); vueEntiere(); annonce('idees'); };
 ecoute('idees', liste); ecoute('choix', marque); ecoute('monde', illustre); surVignette(illustre);

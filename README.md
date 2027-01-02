@@ -6,6 +6,8 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
 - **Espace** : cliquer pour aller quelque part, glisser pour tourner, molette pour zoomer. Les images rondes sont des hybrides.
   « Profondeur », à droite, éloigne ou rapproche le curseur ; « Vue entière » annule zoom et rotation.
 - **Idées** : la liste les modifie sans déplacer le curseur ; un clic sur leur vignette y va.
+- **Mes cartes** : enregistre la carte sous un nom, idées et trajet compris, et rouvre les autres. cmd+S met à jour celle qui est
+  ouverte. Les cartes sont des fichiers, dans `cartes/` ; « Exporter » et « Ouvrir un fichier » servent à les donner.
 - **Annuler** : le bouton ou cmd+Z, pour tout, y compris un déplacement du curseur ; cmd+maj+Z rétablit.
 - **Versions** : chaque idée en a une infinité ; choisir une idée dans la liste pour les voir. « Variété » règle leurs différences.
 - **Dérive** : glisser sur l'image déplace la composition.

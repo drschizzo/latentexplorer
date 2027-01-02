@@ -10,10 +10,10 @@
 - Export d'un trajet en vidéo, en 256, 512 ou 1024, avec ou sans détails HD
 - Page d'explications interactive
 - Photos comme idées, apprises en une trentaine de secondes, nettes en direct, avec une description proposée
+- Cartes enregistrées sous un nom, exportées et relues
 
 ## Idées, non décidées
 
-- Garder plusieurs trajets et plusieurs cartes, avec un nom ; les exporter dans un fichier
 - Régler la dérive et la variété le long du trajet
 - SeedVR2 pour dépasser 1536
 - Un pinceau : mélanger différemment selon l'endroit de l'image

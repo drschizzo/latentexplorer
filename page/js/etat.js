@@ -17,6 +17,10 @@ export const ENTIERE = {zoom:1, x:0, y:0};
 export const range = l => { const d = disposition(l.length); return l.map((i,k) => Object.assign(i, d[k])); };
 export const trajetVide = () => ({points:[], boucle:false, retour:3, regulier:true});
 
+// Ce qui appartient à une carte : on le retrouve en la rouvrant, et « Carte précédente » le rend. `carte` : sous quel nom elle est enregistrée.
+export const CLES_CARTE = ['idees', 'trajet', 'variete', 'derive', 'carte'];
+export const contenu = (s, cles = CLES_CARTE) => Object.fromEntries(cles.filter(c => s[c] != null).map(c => [c, s[c]]));
+
 // Ce qui vient d'une ancienne version : avant la 3D, x et y allaient de 0 à 1 ; `avant` n'était que la liste des idées.
 export function migre(s) {
   const plat = i => i.z === undefined && i.x !== undefined ? {...i, x:(i.x-.5)*1.05, y:i.y-.5, z:0} : i;
@@ -24,7 +28,7 @@ export function migre(s) {
   const p = plat({x:s.x, y:s.y, z:s.z}), point = p.x === undefined ? idees[0] : p;
   const avant = Array.isArray(s.avant) ? {idees:s.avant.map(i => neuve(plat(i)))} : s.avant;
   return {version:VERSION, x:point.x, y:point.y, z:point.z, vue:s.vue ?? VUE, loupe:s.loupe ?? {...ENTIERE}, hd:s.hd ?? true, variete:s.variete ?? .6, derive:s.derive ?? .39,
-    onglet:s.onglet ?? 'versions', trajet:{...trajetVide(), ...s.trajet}, idees, avant:avant && {trajet:trajetVide(), ...avant}};
+    onglet:s.onglet ?? 'versions', trajet:{...trajetVide(), ...s.trajet}, carte:s.carte ?? null, idees, avant:avant && {trajet:trajetVide(), ...avant}};
 }
 
 function lit() {

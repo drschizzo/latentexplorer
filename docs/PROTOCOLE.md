@@ -47,6 +47,19 @@ En binaire : un en-tête de 16 octets, petit-boutiste (`<IIIf`), puis les pixels
 | n | vignette : son rang dans le lot ; HD : son côté |
 | ms | durée du calcul |
 
+## Les cartes enregistrées, en HTTP
+
+Une carte : `{nom, date, image, contenu}`. `image` est un aperçu en `data:`, `contenu` ce que `migre()` sait lire. Le fichier exporté a la même forme.
+
+| Demande | Effet |
+| --- | --- |
+| `GET /cartes` | La liste, la plus récente d'abord, sans `contenu`, avec `id`. |
+| `GET /cartes/{id}` | Une carte entière. |
+| `PUT /cartes/{id}` | L'écrit ou la remplace. La page tire l'identifiant : 16 chiffres hexadécimaux. |
+| `DELETE /cartes/{id}` | La déplace dans `cartes/supprimees/`. |
+
+Un échec répond `{raison}`. Écrire demande de venir de notre page (`Origin`).
+
 ## Entre le serveur et le processus HD
 
 Par l'entrée et la sortie standard. Demande `<cIII` : `G` (dessine, suivi des pixels RGBA), `V` (encode dans l'espace latent, suivi des pixels RGBA) ou `X` (annule), numéro, côté de

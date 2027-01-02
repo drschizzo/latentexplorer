@@ -6,6 +6,7 @@ import './film.js';
 import './idees.js';
 import './photo.js';
 import './bibliotheque.js';
+import './cartes.js';
 import './visionneuse.js';
 import { annonce } from './etat.js';
 import { connecte } from './serveur.js';
