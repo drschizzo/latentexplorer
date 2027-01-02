@@ -114,7 +114,7 @@ h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
 #etat { font-size:13px; color:var(--doux); font-variant-numeric:tabular-nums; min-height:1.45em; }
 :focus-visible { outline:2px solid var(--vif); outline-offset:2px; }
 .carte:focus-visible, #image:focus-visible { outline-offset:-3px; }
-@media (max-width:760px) { body { height:auto; grid-template-columns:minmax(0,1fr); } aside { order:-1; overflow:visible; } .cartes { grid-template-rows:auto auto; } .carte { height:60vh; } }
+@media (max-width:760px) { body { height:auto; grid-template-columns:minmax(0,1fr); } aside { order:-1; overflow:visible; } .cartes { grid-template-rows:auto auto; } .carte { height:60vh; } .titre:not(.onglets) { flex-wrap:wrap; } .titre p { display:none; } .titre a { flex:1; } }
 @media (prefers-reduced-motion:reduce) { .vignette canvas { transition:none; } }
 
 /* L'export en vidéo */

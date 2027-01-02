@@ -22,8 +22,12 @@
 - Régler la dérive et la variété le long du trajet
 - SeedVR2 pour dépasser 1536
 - Régler la netteté des frontières entre idées
+- Joindre les photos et la musique à une carte exportée
+- Parler de la forme, de la matière et de la peinture dans la page d'explications
 
 ## Jamais vérifié
 
-- Les gestes au doigt sur un écran tactile (pincer n'y zoome pas)
+- Les gestes au doigt sur un écran tactile, peindre compris (pincer n'y zoome pas)
+- Les temps trouvés dans de vraies chansons : seulement dans des coups de synthèse
+- Une vidéo HD avec de la musique ou de la peinture (les deux sont vérifiées en 256)
 - Le rendu HD avec `--neural-engine`
