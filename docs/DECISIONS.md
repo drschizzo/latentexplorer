@@ -214,6 +214,15 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Pour repartir**, les 30 dernières images se fondent dans la métamorphose déjà commencée. Si l'image est alors trop loin du départ,
   les deux se superposent (deux têtes) : l'animation revient d'abord sur ses pas. Convient à une tête qui tourne, pas à une vague.
   Le seuil (25 sur 255) n'a été vu que sur ces deux cas : 16 et 42.
+- **La métamorphose aussi peut passer par LTX**, pour ne plus jurer avec les arrêts animés (prototype). On lui donne 97 images de
+  notre film : les premières et les dernières restent telles quelles, pour que le mouvement se prolonge ; le milieu part de notre
+  métamorphose encodée et bruitée à 0,725, avec une consigne qui raconte la transformation et une consigne négative contre les fondus.
+  Renard-chouette → chouette : les oreilles se replient, l'animal cligne des yeux. Phare → hybride : il sort du rocher.
+- **Le dosage** : à 0,975 et plus, coupes franches (26 sur 255) et hybrides perdus ; à 0,91, plus d'invention ; à 0,725, fidèle et sans
+  à-coup. Vu sur une seule métamorphose.
+- **Une seule étape en seconde passe** pour phare → hybride : avec les trois ordinaires (0,91), le phare se voit à travers l'animal.
+  30 s au lieu de 60, hors chargement et décodage.
+- **Pas essayé** : `joyfox/LTX-2.3-Transition-LORA` (0,39 Go, Apache 2.0), entraînée pour les transformations entre deux images.
 
 ## La vitesse
 
