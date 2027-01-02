@@ -10,6 +10,13 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Exception : le Neural Engine** n'accepte qu'un masque tout ou rien. Chaque texte y est répété, puis additionné ; un peu moins fidèle.
 - **Le bruit mélangé est ramené à sa pleine amplitude**, sinon l'image s'affadit.
 
+## Les mélanges gardés
+
+- **Une recette, pas une image.** Garder l'image et la réapprendre comme une photo prendrait 30 s et perdrait les versions. La recette
+  redonne la même image, tout de suite, et a ses propres versions : celles de tous ses parents à la fois.
+- **Elle se pose sous le curseur**, donc l'image ne change pas. Au plus 8 parents, d'au moins 2 %.
+- **Lire beaucoup de textes coûte peu** : 62 ms par image pour un, 64 pour 8, 67 pour 16, 69 pour 24. On s'arrête à 16.
+
 ## Les versions
 
 - **Une version = une graine**, propre à chaque idée, sans interpolation. Des variantes par étiquettes de texte ont été

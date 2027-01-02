@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, profondeurs, tourne, vers } from '../page/js/espace.js';
 import { ajoute, chemin, duree, film, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
 import { migre, scene, e } from '../page/js/etat.js';
+import { melange, nomCourt, recette } from '../page/js/melange.js';
 import { annule, memorise, retablit } from '../page/js/historique.js';
 
 const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
@@ -103,3 +104,26 @@ test('une frappe continue s’annule d’un coup', () => {
   const avant = e.idees[0].texte; for (const t of ['a', 'ab', 'abc']) { memorise('modifier une idée', 'ligne'); e.idees[0].texte = t; }
   annule(); assert.equal(e.idees[0].texte, avant);
 });
+
+const I = (texte, plus) => ({texte, graine:1, u:.8, v:.8, ...plus});
+test('un mélange gardé redonne exactement le même mélange', () => {
+  const l = [I('renard'), I('phare'), I('robot', {graine:4})], w = [.5,.3,.2], g = I('gardé', {parents:recette(l, w)});
+  assert.deepEqual(melange([g], [1]).map(({nom, ...i}) => i), melange(l, w)); assert.ok(!('nom' in melange([g], [1])[0]));
+});
+test('un parent commun à deux idées n’est lu qu’une fois, avec la somme de ses parts', () => {
+  const a = I('renard'), g = I('gardé', {parents:recette([a, I('phare')], [.5,.5])}), m = melange([a, g], [.5,.5]);
+  assert.deepEqual(m.map(i => [i.texte, i.poids]), [['renard', .75], ['phare', .25]]);
+  const encore = I('encore', {parents:recette([a, g], [.5,.5])}); assert.ok(encore.parents.every(p => !p.parents)); // une recette reste à plat
+});
+test('une autre version d’un mélange change tous ses parents', () => {
+  const g = I('gardé', {parents:recette([I('a'), I('b', {graine:3})], [.6,.4])}), un = melange([g], [1]), deux = melange([{...g, graine:2, u:1}], [1]);
+  deux.forEach((i,k) => { assert.notEqual(i.graine, un[k].graine); assert.equal(i.u, 1); });
+});
+test('un grand mélange garde un nombre limité de textes', () => {
+  const l = Array.from({length:40}, (_,k) => I(`idée ${k}`)); assert.ok(melange(l, l.map((_,k) => (k+1)/820)).length <= 16); assert.equal(melange(l, l.map(() => 1/40)).length, 16); assert.equal(recette(l, l.map(() => 1/40)).length, 8);
+});
+test('un mélange gardé se filme comme ses parents', () => {
+  const l = [I('a', P(-.4, 0)), I('b', P(.4, 0))], t = {points:[P(-.4, 0), P(.4, 2)], boucle:false, retour:2, regulier:true}, g = {...I('g', P(0, 0)), parents:recette(l, [.5,.5])};
+  const f = film(t, [...l, g], 30); assert.deepEqual(f.idees.map(i => i.texte), ['a', 'b']); f.parts.forEach(p => assert.ok(Math.abs(p[0]+p[1]-1) < .01));
+});
+test('un nom court pour une description', () => { assert.equal(nomCourt(I('a red fox in fresh snow, soft light')), 'red fox'); assert.equal(nomCourt(I('x', {nom:'Renard'})), 'Renard'); });

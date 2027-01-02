@@ -1,7 +1,8 @@
 // La liste des idées : les écrire, en ajouter, en retirer, changer toute la carte. Rien ici ne déplace le curseur, sauf la
 // vignette d'une idée, qui y va, et changer de carte.
-import { placeLibre } from './espace.js';
-import { annonce, contenu, e, ecoute, neuve, nom, passager, range, scene, trajetVide } from './etat.js';
+import { ecart, placeLibre, poids } from './espace.js';
+import { detail, nomRecette, recette } from './melange.js';
+import { annonce, contenu, e, ecoute, ideesPleines, neuve, nom, passager, range, scene, trajetVide } from './etat.js';
 import { arrete, glisse, vueEntiere } from './curseur.js';
 import { memorise } from './historique.js';
 import { montre, surVignette } from './vignettes.js';
@@ -20,7 +21,10 @@ function ligne(i, k) {
   x.className = 'b'; x.textContent = '×'; x.title = 'Retirer'; x.setAttribute('aria-label', `Retirer l’idée ${k+1}`); x.disabled = e.idees.length < 2; x.onclick = () => retireIdee(i);
   // Une photo est apprise avec sa description : changer l'une sans l'autre n'aurait pas d'effet.
   if (i.photo) { s.readOnly = true; s.title = 'Pour changer la description, ajoutez de nouveau la photo'; }
-  li.append(v, s, x); lignes.set(i, li); return li;
+  li.append(v, s, x);
+  if (i.parents) { // un mélange gardé : son texte n'est qu'un nom, et on dit de quoi il est fait
+    s.placeholder = 'Nom du mélange'; s.setAttribute('aria-label', `Nom du mélange ${k+1}`); const p = document.createElement('p'); p.className = 'recette'; p.textContent = detail(i.parents); li.append(p);
+  } lignes.set(i, li); return li;
 }
 function liste() { lignes.clear(); $('#liste').replaceChildren(...e.idees.map(ligne)); $('#retour').hidden = !e.avant; illustre(); marque(); }
 function illustre() { lignes.forEach((li,i) => montre(li.vignette, scene(i))); } // les mêmes images que la carte, qui les demande
@@ -30,7 +34,7 @@ function marque() {
 }
 export function retireIdee(i) { if (e.idees.length > 1) { memorise(`retirer « ${nom(i)} »`); e.idees.splice(e.idees.indexOf(i), 1); annonce('idees'); } }
 export function ajouteIdee(donnees) {
-  memorise('ajouter une idée'); const i = neuve({...donnees, ...placeLibre(e.idees)}); e.idees.push(i); passager.choisie = i; annonce('idees');
+  memorise('ajouter une idée'); const i = neuve({...placeLibre(e.idees), ...donnees}); e.idees.push(i); passager.choisie = i; annonce('idees');
 }
 function pose(lieu) { passager.choisie = null; passager.point = -1; passager.tete = 0; vueEntiere(); Object.assign(e, {x:lieu.x, y:lieu.y, z:lieu.z}); annonce('idees'); }
 // Remplace toute la carte ; l'ancienne, avec son trajet, reste sous « Carte précédente ».
@@ -40,6 +44,13 @@ export function remplaceCarte(nouvelles) {
 }
 // Une carte entière, déjà passée par migre().
 export function ouvreCarte(c, lieu = c) { arrete(); memorise('changer de carte'); const avant = contenu(e); Object.assign(e, {carte:null}, contenu(c), {avant}); pose(lieu); }
+// Garder le mélange sous le curseur. L'idée se pose là où il est : l'image ne change pas, et on peut aussitôt la mélanger à son tour.
+const ici = () => { const l = ideesPleines(); return recette(l, poids(l, e)); };
+$('#garder').onclick = () => {
+  const parents = ici(), {x,y,z} = e, loin = e.idees.every(i => ecart(i, e) > .08);
+  ajouteIdee({texte:nomRecette(parents), parents, ...(loin && {x,y,z})});
+};
+ecoute('point monde idees', () => { const b = $('#garder'), l = ideesPleines(), seul = Math.max(...poids(l, e)) > .97; b.disabled = seul; b.title = seul ? 'Placez d’abord le curseur entre plusieurs idées' : 'Fait de ce mélange une nouvelle idée, à mélanger à son tour'; });
 $('#ajout').onclick = () => { ajouteIdee({texte:''}); $('#liste li:last-child textarea').focus(); };
 $('#retour').onclick = () => ouvreCarte(e.avant, e.avant.idees[0]);
 $('#repartir').onclick = () => { arrete(); memorise('répartir les idées'); range(e.idees); vueEntiere(); annonce('idees'); };

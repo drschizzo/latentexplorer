@@ -9,6 +9,7 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
 - **Mes cartes** : enregistre la carte sous un nom, idées et trajet compris, et rouvre les autres. cmd+S met à jour celle qui est
   ouverte. Les cartes sont des fichiers, dans `cartes/` ; « Exporter » et « Ouvrir un fichier » servent à les donner.
 - **Annuler** : le bouton ou cmd+Z, pour tout, y compris un déplacement du curseur ; cmd+maj+Z rétablit.
+- **Garder comme idée** : fait du mélange sous le curseur une idée à part entière, avec ses versions, à croiser à son tour.
 - **Versions** : chaque idée en a une infinité ; choisir une idée dans la liste pour les voir. « Variété » règle leurs différences.
 - **Dérive** : glisser sur l'image déplace la composition.
 - **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer.

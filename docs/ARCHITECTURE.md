@@ -46,6 +46,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | Module | Rôle |
 | --- | --- |
 | `espace.js` | Calculs : parts, voisinages, rotations, dispositions. **Pur**, testé. |
+| `melange.js` | Calculs : de quoi une idée est faite, et les idées simples d'un mélange. **Pur**, testé. |
 | `chemin.js` | Calculs : un trajet et ses temps. **Pur**, testé. |
 | `etat.js` | L'état, son enregistrement, la conversion des anciens formats, les annonces. |
 | `serveur.js` | La connexion. |
@@ -74,6 +75,9 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `trajet`, `lecture`, `onglet` | le trajet change, démarre ou s'arrête ; l'onglet du bas change |
 
 Un module ne modifie pas l'affichage d'un autre : il annonce.
+
+**Un mélange gardé** est une idée avec `parents` : des idées simples et leur `poids`, toujours à plat, même gardées d'un mélange de
+mélanges. Son `texte` n'est qu'un nom. Le serveur n'en sait rien : `melange.js` le remplace par ses parents avant chaque demande.
 
 **Les vignettes.** Une vignette est gardée sous sa *scène*, la description exacte envoyée au serveur. Un module appelle
 `veut(nom, scènes)` avec tout ce qu'il montre, et `montre(élément, scène)` pour l'afficher. Le cache ne demande que ce qui

@@ -1,6 +1,7 @@
 // La planche : d'autres versions de l'idée choisie. Elle ne change que si on choisit une autre idée, pas quand on se déplace.
 import { borne } from './espace.js';
 import { annonce, e, ecoute, nom, passager, sceneVersion } from './etat.js';
+import { pleine } from './melange.js';
 import { memorise } from './historique.js';
 import { proche } from './image.js';
 import { montre, surVignette, veut } from './vignettes.js';
@@ -27,7 +28,7 @@ function rafraichit() {
   }
   g.forEach((s,k) => { const b = planche.children[k]; b.dataset.g = s; b.setAttribute('aria-label', `Version ${s}`); b.setAttribute('aria-pressed', s === i.graine); });
   $('#sujet').textContent = $('#sujet').title = nom(i);
-  veut('versions', i.texte.trim() ? g.map(s => sceneVersion(i, s)) : []); illustre();
+  veut('versions', pleine(i) ? g.map(s => sceneVersion(i, s)) : []); illustre();
 }
 function illustre() { if (e.onglet === 'versions' && passager.choisie) [...planche.children].forEach(b => montre(b.firstChild, sceneVersion(passager.choisie, +b.dataset.g))); }
 

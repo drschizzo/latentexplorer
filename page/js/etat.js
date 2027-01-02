@@ -1,5 +1,6 @@
 // L'état de l'application, son enregistrement dans le navigateur, et les annonces de changement entre modules.
 import { VUE, disposition, poids } from './espace.js';
+import { DERIVE, melange, pleine } from './melange.js';
 
 const CLE = 'explorateur-latent', VERSION = 2;
 const DEPART = {variete:.4, derive:.2, idees:[
@@ -11,7 +12,7 @@ const DEPART = {variete:.4, derive:.2, idees:[
   {texte:'a village street in the rain, watercolor'}]};
 
 // graine : la version choisie. La planche montre d'abord `garde`, puis les graines qui suivent `debut`. u, v : la dérive.
-export const neuve = i => ({graine:1, garde:1, debut:2, u:.8, v:.8, ...i});
+export const neuve = i => ({graine:1, garde:1, debut:2, u:DERIVE, v:DERIVE, ...i});
 // Le zoom de la carte, et son décalage en parts de sa taille. Il ne change aucune image.
 export const ENTIERE = {zoom:1, x:0, y:0};
 export const range = l => { const d = disposition(l.length); return l.map((i,k) => Object.assign(i, d[k])); };
@@ -61,13 +62,10 @@ if (typeof window !== 'undefined') {
 
 // Ce qu'on demande au serveur : les idées qui comptent à cet endroit, avec leur part. C'est aussi la clé des vignettes :
 // bouger une idée lointaine ne périme pas une image où elle ne compte pas.
-export const ideesPleines = () => { const l = e.idees.filter(i => i.texte.trim()); return l.length ? l : e.idees.slice(0, 1); };
+export const ideesPleines = () => { const l = e.idees.filter(pleine); return l.length ? l : e.idees.slice(0, 1); };
 export function scene(point) {
-  const idees = ideesPleines(), w = poids(idees, point);
-  return {idees:idees.map((i,k) => part(i, w[k])).filter(i => i.poids > .004), variete:e.variete, derive:e.derive};
+  const idees = ideesPleines(); return {idees:melange(idees, poids(idees, point)), variete:e.variete, derive:e.derive};
 }
 // Une version se montre sans sa dérive : la planche reste la même quand on fait glisser l'image.
-export const sceneVersion = (idee, graine) => ({idees:[{...part(idee, 1), graine, u:.8, v:.8}], variete:e.variete, derive:e.derive});
-const court = v => Math.round(v*1000)/1000;
-const part = (i, w) => ({texte:i.texte.trim(), ...(i.photo && {photo:i.photo}), graine:i.graine, u:court(i.u), v:court(i.v), poids:court(w)});
+export const sceneVersion = (idee, graine) => ({idees:melange([{...idee, graine, u:DERIVE, v:DERIVE}], [1]), variete:e.variete, derive:e.derive});
 export const nom = i => i.nom || i.texte || 'Idée vide';

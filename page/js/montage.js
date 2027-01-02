@@ -3,6 +3,7 @@ import { borne, ecart, hybrides } from './espace.js';
 import { ajoute, chemin, duree, propose, regleDuree, reglePause, regleTemps, retire } from './chemin.js';
 import { annonce, e, ecoute, passager, scene, trajetVide } from './etat.js';
 import { arrete, pose } from './curseur.js';
+import { pleine } from './melange.js';
 import { memorise } from './historique.js';
 import { trajetSuit } from './carte.js';
 import { montre, surVignette, veut } from './vignettes.js';
@@ -102,7 +103,7 @@ $('#ajoute').onclick = () => {
   arrete(); let k; const {x,y,z} = e, l = points();
   modifie(() => { k = ajoute(l, {x,y,z}, passager.tete); passager.point = k; }); passager.tete = l[k].t; montreTete();
 };
-$('#propose').onclick = () => { arrete(); modifie(() => { e.trajet = {...trajetVide(), boucle:true, regulier:e.trajet.regulier, points:propose(e.idees.filter(i => i.texte.trim()), hybrides(e.idees))}; passager.point = -1; }); passager.tete = 0; joue(); };
+$('#propose').onclick = () => { arrete(); modifie(() => { e.trajet = {...trajetVide(), boucle:true, regulier:e.trajet.regulier, points:propose(e.idees.filter(pleine), hybrides(e.idees))}; passager.point = -1; }); passager.tete = 0; joue(); };
 $('#fiche-ferme').onclick = () => choisit(-1);
 $('#vide').onclick = () => { arrete(); modifie(() => { e.trajet.points = []; passager.point = -1; }); passager.tete = 0; montreTete(); };
 $('#replace').onclick = () => { const k = passager.point, {x,y,z} = e; modifie(() => Object.assign(points()[k], {x,y,z})); va(points()[k].t); };

@@ -79,6 +79,8 @@ h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
 /* Une ligne, sauf pour l'idée choisie, qui se lit en entier. */
 .liste textarea { scroll-margin:inherit; resize:none; height:36px; white-space:nowrap; overflow:hidden; line-height:20px; min-width:0; font:inherit; font-size:14px; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 10px; }
 .liste .choisie textarea { height:auto; min-height:36px; max-height:120px; white-space:pre-wrap; overflow:auto; field-sizing:content; border-color:var(--doux); }
+/* De quoi un mélange gardé est fait : seulement quand on le choisit. */
+.recette { display:none; grid-column:2 / -1; margin:0 0 4px; color:var(--doux); font-size:13px; } .choisie .recette { display:block; }
 .liste .b { padding:0 11px; height:36px; }
 #biblio { width:min(1180px,94vw); height:min(900px,92dvh); max-width:none; max-height:none; padding:0; border:1px solid var(--trait); border-radius:10px; background:var(--fond); color:var(--texte); overflow:hidden; }
 #biblio[open] { display:grid; grid-template-rows:auto 1fr; }
