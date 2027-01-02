@@ -32,6 +32,9 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   retirer ne changeait rien à l'image tant qu'on ne bougeait pas le curseur, et l'application semblait figée. Peindre, la dérive et la
   variété agissent sur la variante même. Annuler rend la variante.
 - **Ouvrir l'onglet ne quitte pas le curseur** : la lignée part de son mélange, et l'image n'est une variante qu'une fois choisie.
+- **Tant qu'on n'a rien choisi, les variantes suivent la carte**, après une demi-seconde de calme. Une lignée commencée gardait les idées
+  retirées depuis : un masque et un tigre disparus de la carte mettaient un visage dans chaque variante, sans que rien ne l'explique.
+  Une fois une variante choisie, la lignée garde ses idées, et l'onglet nomme celles qui ne sont pas sur la carte.
 - **Un changement touche les parents selon leur part** : au hasard égal, trop de variantes ne se distinguaient pas de l'image choisie.
 - **Chaque portée commence par des changements différents** (version, doses, dérive, une idée qui s'invite, une qui part, forme et
   matière), et rien de peint n'entre dans les variantes ; la peinture reste sur l'image en grand, par-dessus celle qu'on choisit.
