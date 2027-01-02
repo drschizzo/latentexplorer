@@ -14,6 +14,7 @@
 - Un mélange gardé comme idée, et recroisé
 - Une idée qui ne donne que sa forme, ou que sa matière
 - Peindre sur l'image, avec une idée ou une couleur
+- Évolution : choisir des variantes, génération après génération
 
 ## Idées, non décidées
 

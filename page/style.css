@@ -19,11 +19,11 @@ body { margin:0; height:100dvh; background:var(--fond); color:var(--texte); font
 .vignette { display:block; position:relative; width:128px; height:128px; background:var(--plan); overflow:hidden; }
 .vignette canvas { position:absolute; inset:0; width:100%; height:100%; transition:opacity .3s; }
 .vignette.attend canvas { opacity:.45; }
-#planche { display:grid; gap:3px; grid-template-columns:repeat(var(--colonnes,8),1fr); }
-#planche button { display:block; padding:0; border:0; background:none; cursor:pointer; position:relative; }
-#planche .vignette { width:100%; height:auto; aspect-ratio:1; }
-#planche button:hover::after { content:""; position:absolute; inset:0; border:2px solid var(--texte); }
-#planche button[aria-pressed=true]::after { content:""; position:absolute; inset:0; border:4px solid var(--vif); }
+.planche { display:grid; gap:3px; grid-template-columns:repeat(var(--colonnes,8),1fr); }
+.planche button { display:block; padding:0; border:0; background:none; cursor:pointer; position:relative; }
+.planche .vignette { width:100%; height:auto; aspect-ratio:1; }
+.planche button:hover::after { content:""; position:absolute; inset:0; border:2px solid var(--texte); }
+.planche button[aria-pressed=true]::after { content:""; position:absolute; inset:0; border:4px solid var(--vif); }
 .carte { position:relative; overflow:hidden; background:#121313; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; isolation:isolate; }
 .carte:active { cursor:grabbing; }
 .carte .fils { position:absolute; inset:0; width:100%; height:100%; }

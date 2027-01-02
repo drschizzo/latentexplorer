@@ -36,13 +36,13 @@ $('#autres').onclick = () => { const i = passager.choisie; i.debut = Math.max(..
 surVignette(illustre); ecoute('monde idees choix onglet', rafraichit);
 new ResizeObserver(() => { const c = borne(Math.floor(planche.clientWidth/92), 3, 16); if (planche.clientWidth && c !== colonnes) { colonnes = c; rafraichit(); } }).observe(planche);
 
-// Les deux onglets du bas.
+// Les onglets du bas.
 const onglets = [...document.querySelectorAll('[role=tab]')];
 function montreOnglet() {
   onglets.forEach(o => { const actif = o.dataset.onglet === e.onglet; o.setAttribute('aria-selected', actif); o.tabIndex = actif ? 0 : -1; $('#'+o.getAttribute('aria-controls')).hidden = !actif; });
 }
 onglets.forEach((o,k) => {
   o.onclick = () => { e.onglet = o.dataset.onglet; annonce('onglet'); };
-  o.onkeydown = ev => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const a = onglets[(k+1)%onglets.length]; a.click(); a.focus(); } };
+  o.onkeydown = ev => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { const a = onglets[(k + (ev.key === 'ArrowLeft' ? onglets.length-1 : 1))%onglets.length]; a.click(); a.focus(); } };
 });
 ecoute('onglet', montreOnglet); montreOnglet();

@@ -6,6 +6,7 @@ import { ajoute, chemin, duree, film, propose, regleDuree, reglePause, regleTemp
 import { migre, scene, e } from '../page/js/etat.js';
 import { melange, nomCourt, recette } from '../page/js/melange.js';
 import { gomme, peintCouleur, peintIdee, tache } from '../page/js/pinceau.js';
+import { portee } from '../page/js/evolution.js';
 import { annule, memorise, retablit } from '../page/js/historique.js';
 
 const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
@@ -146,4 +147,18 @@ test('une idée peinte va au serveur même loin du curseur, sans changer les vig
   const l = [I('a'), I('loin', {zone:Array(256).fill(50)})]; assert.equal(melange(l, [1,0]).length, 1);
   const m = melange(l, [1,0], true); assert.equal(m.length, 2); assert.equal(m[1].poids, 0); assert.equal(m[1].zone[0], .5);
   const g = I('g', {parents:recette([I('x'), I('y')], [.75,.25]), zone:Array(256).fill(100)}); assert.deepEqual(melange([g], [1], true).map(i => i.zone[0]), [.75,.25]);
+});
+test('les variantes sont des recettes valides, toutes différentes de leur parent', () => {
+  let g = 7; const h = () => (g = g*16807%2147483647)/2147483647, vivier = Array.from({length:12}, (_,k) => I(`idée ${k}`));
+  for (const parents of [[{...I('seule'), nom:'seule', poids:1}], recette(vivier.slice(0, 3), [.5,.3,.2])]) for (const a of [0,.4,1]) {
+    let lignee = parents; for (let tour = 0; tour < 30; tour++) {
+      const l = portee(lignee, vivier, a, 15, h); assert.equal(l.length, 15);
+      for (const v of l) {
+        assert.ok(v.parents.length >= 1 && v.parents.length <= 8); assert.ok(Math.abs(v.parents.reduce((s,p) => s + p.poids, 0) - 1) < .1);
+        assert.ok(melange([v], [1]).length); assert.notDeepEqual(melange([v], [1]), melange([{...I('x'), parents:lignee}], [1])); if (a < .25) assert.ok(v.parents.length <= parents.length);
+      }
+      lignee = l[tour%15].parents;
+    }
+  }
+  assert.equal(portee(parents0(), [], 1, 4, h).length, 4); function parents0() { return [{...I('a'), nom:'a', poids:1}]; }
 });

@@ -24,7 +24,7 @@ function rend(p) {
     if (JSON.stringify(e.idees) !== avant) { // de nouveaux objets : retrouver l'idée choisie, à sa place ou à son texte
       passager.choisie = c && (e.idees.find(i => ecart(i, c) < 1e-9) ?? e.idees.find(i => i.texte === c.texte)) || null; annonce('idees');
     }
-    annonce('monde', 'trajet');
+    annonce('monde', 'trajet', 'evolution');
   }
   if (ecart(p, e) > 1e-4) glisse(p);
 }

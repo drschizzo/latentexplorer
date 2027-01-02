@@ -21,6 +21,15 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Une matière s'écrit comme un objet** : « an object made of green moss » couvre tout le piano ; « moss and ferns » pose des fougères
   à côté ; un gros plan de la mousse, ou le seul mot « gold », n'a presque pas d'effet. D'où le conseil dans la liste.
 
+## L'évolution
+
+- **La variante choisie s'affiche en grand sans passer par la carte.** La poser d'office aurait rempli la carte d'essais ; là, on ne
+  garde que ce qu'on veut, avec le même bouton qu'ailleurs.
+- **Un changement touche les parents selon leur part** : au hasard égal, un tiers des variantes ne se distinguaient pas de l'image choisie.
+- **Chaque portée commence par des changements différents** (version, doses, dérive, une idée qui s'invite, une qui part, forme et
+  matière), et rien de peint n'y entre.
+- **La bibliothèque s'invite dès une audace de 0,3.** Avec les seules idées de la carte, souvent toutes déjà dans le mélange, la lignée tourne en rond.
+
 ## Peindre
 
 - **Peindre avec une idée = un masque d'attention par endroit.** Une chouette se pose dans la lavande, un piano se couvre de fougères,

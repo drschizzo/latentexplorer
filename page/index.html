@@ -13,10 +13,14 @@
     <div class="carte" id="carte" tabindex="0" role="application" aria-label="Espace des idées. Flèches pour se déplacer, page haut et bas pour la profondeur, majuscule et flèches pour tourner, plus et moins pour zoomer."><canvas class="fils"></canvas><canvas class="viseur" width="144" height="144"></canvas><div class="fond" title="Éloigne ou rapproche le curseur, pour atteindre les idées du fond ou de devant"><b>Profondeur</b><span>loin</span><input type="range" id="profondeur" min="-0.8" max="0.8" step="0.005" aria-label="Profondeur du curseur"><span>près</span></div><button class="b" id="entiere" title="Annule le zoom et la rotation" hidden>Vue entière</button></div>
   </section>
   <section class="bas">
-    <div class="titre onglets" role="tablist"><button role="tab" data-onglet="versions" aria-controls="p-versions">Versions</button><button role="tab" data-onglet="trajet" aria-controls="p-trajet">Trajet</button></div>
+    <div class="titre onglets" role="tablist"><button role="tab" data-onglet="versions" aria-controls="p-versions">Versions</button><button role="tab" data-onglet="evolution" aria-controls="p-evolution">Évolution</button><button role="tab" data-onglet="trajet" aria-controls="p-trajet">Trajet</button></div>
     <div id="p-versions" role="tabpanel" aria-label="Versions">
       <div class="outils"><p>Versions de <b id="sujet"></b></p><label class="c" title="À quel point les versions diffèrent entre elles">Variété <input type="range" id="variete" min="0" max="1" step="0.01"></label><button class="b" id="autres">D’autres versions</button></div>
-      <div id="planche"></div>
+      <div id="planche" class="planche"></div>
+    </div>
+    <div id="p-evolution" role="tabpanel" aria-label="Évolution" hidden>
+      <div class="outils"><p><span id="generation"></span>Cliquez votre préférée, d’autres en naissent.</p><label class="c" title="À gauche, des nuances ; à droite, d’autres idées s’invitent, même de la bibliothèque">Audace <input type="range" id="audace" min="0" max="1" step="0.01"></label><button class="b" id="renouvelle" title="D’autres variantes de la même image">D’autres variantes</button><button class="b" id="repart" title="Recommence avec le mélange sous le curseur">Partir du curseur</button></div>
+      <div id="portee" class="planche"></div>
     </div>
     <div id="p-trajet" role="tabpanel" aria-label="Trajet" hidden>
       <div class="outils">

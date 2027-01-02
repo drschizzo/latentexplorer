@@ -48,6 +48,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | --- | --- |
 | `espace.js` | Calculs : parts, voisinages, rotations, dispositions. **Pur**, testé. |
 | `melange.js` | Calculs : de quoi une idée est faite, et les idées simples d'un mélange. **Pur**, testé. |
+| `evolution.js` | Calculs : les variantes d'un mélange. **Pur**, testé. |
 | `pinceau.js` | Calculs : ce qu'un coup de pinceau change. **Pur**, testé. |
 | `chemin.js` | Calculs : un trajet et ses temps. **Pur**, testé. |
 | `etat.js` | L'état, son enregistrement, la conversion des anciens formats, les annonces. |
@@ -58,6 +59,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `carte.js` | L'espace à l'écran et ses gestes. |
 | `image.js` | L'image en direct, la dérive, la HD à l'arrêt. |
 | `versions.js` | La planche des versions, et les onglets du bas. |
+| `portee.js` | L'onglet « Évolution ». |
 | `montage.js` | L'éditeur de trajets. |
 | `film.js` | La fenêtre d'export en vidéo. |
 | `peinture.js` | Peindre sur l'image : la palette et le geste. |
@@ -73,6 +75,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `point` | le curseur bouge |
 | `vue` | l'espace tourne ou zoome ; aucune image ne change |
 | `peinture` | ce qu'on a peint change : seule l'image en direct est concernée |
+| `evolution` | les variantes changent, ou celle que montre l'image |
 | `monde` | une image change quelque part : texte, graine, dérive, position, réglage |
 | `idees` | la liste des idées change (sous-entend `monde`) |
 | `choix` | une autre idée est choisie pour ses versions |
@@ -91,6 +94,9 @@ qu'un masque pour toutes les couches ; `tests/test_peintre.py` vérifie que les 
 la carte marche sans rien de plus ; les couleurs sont dans `e.couleurs`. `scenePeinte` l'envoie avec l'image en direct, `film` avec la
 vidéo ; `scene`, pour les vignettes, l'ignore. Au serveur, une zone donne un masque d'attention par endroit (`parts`, dans
 `peintre.py`), et une couleur s'ajoute au bruit de départ (`teinte`), convertie par `donnees/couleurs.json`.
+
+**Ce que montre l'image**, c'est `sceneVivante()` : le mélange sous le curseur, avec sa peinture, ou la variante choisie dans l'onglet
+« Évolution » (`essai()`), jusqu'à ce que le curseur bouge. Une variante est une recette, comme un mélange gardé.
 
 **Les vignettes.** Une vignette est gardée sous sa *scène*, la description exacte envoyée au serveur. Un module appelle
 `veut(nom, scènes)` avec tout ce qu'il montre, et `montre(élément, scène)` pour l'afficher. Le cache ne demande que ce qui

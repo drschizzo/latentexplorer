@@ -2,7 +2,7 @@
 // redessine aucune image : elles sont accrochées à l'espace, pas à la vue.
 import { VUE, borne, depuis, hybrides, poids, profondeurs, vers } from './espace.js';
 import { chemin, duree } from './chemin.js';
-import { annonce, e, ecoute, nom, passager, scene } from './etat.js';
+import { annonce, e, ecoute, essai, nom, passager, scene } from './etat.js';
 import { arrete, glisse, pivote, pose, vueEntiere } from './curseur.js';
 import { ROLES } from './melange.js';
 import { memorise } from './historique.js';
@@ -161,6 +161,6 @@ profondeur.oninput = () => enfonce(+profondeur.value);
 entiere.onclick = vueEntiere;
 
 surVignette(illustre);
-surImage(() => direct.drawImage(toile, 0, 0, viseur.width, viseur.height));
+surImage(() => essai() || direct.drawImage(toile, 0, 0, viseur.width, viseur.height));
 ecoute('idees', recompose); ecoute('monde', melange); ecoute('trajet idees', balise); ecoute('point vue monde idees choix trajet', redessine);
 new ResizeObserver(() => { taille = {w:carte.clientWidth, h:carte.clientHeight}; redessine(); }).observe(carte);

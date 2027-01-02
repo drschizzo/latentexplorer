@@ -6,6 +6,7 @@ import { ajouteIdee, remplaceCarte, retireIdee } from './idees.js';
 const $ = s => document.querySelector(s), fenetre = $('#biblio');
 let biblio;
 const idee = n => { const {texte, nom} = biblio.idees[n]; return {texte, nom}; };
+export const livres = () => biblio ? biblio.idees.map(({texte, nom}) => ({texte, nom})) : []; // pour l'évolution
 const presente = n => e.idees.find(i => !i.photo && !i.parents && i.texte === biblio.idees[n].texte);
 
 function vignette(n) {
