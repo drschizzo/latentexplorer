@@ -48,6 +48,9 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   en referait vingt-cinq. Un mélange gardé ne la garde pas non plus.
 - **Le Neural Engine ne peint que des couleurs** : son masque est le même partout.
 
+- **Un objet peint là où le modèle n'en voit jamais se déforme ou disparaît** : au bas d'un champ, une chouette ou un robot devient un
+  passant, et au ras du ciel, un piano devient un morceau de meuble. D'où les places choisies pour la figure des explications.
+
 ## Les mélanges gardés
 
 - **Une recette, pas une image.** Garder l'image et la réapprendre comme une photo prendrait 30 s et perdrait les versions. La recette

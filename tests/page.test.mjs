@@ -1,6 +1,8 @@
 // node --test 'tests/*.test.mjs'
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, profondeurs, tourne, vers } from '../page/js/espace.js';
 import { ajoute, caleSur, chemin, duree, film, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
 import { migre, scene, e } from '../page/js/etat.js';
@@ -8,6 +10,7 @@ import { melange, nomCourt, recette } from '../page/js/melange.js';
 import { gomme, peintCouleur, peintIdee, tache } from '../page/js/pinceau.js';
 import { portee } from '../page/js/evolution.js';
 import { analyse, pouls } from '../page/js/rythme.js';
+import { scenes } from '../page/explications/essais.js';
 import { annule, memorise, retablit } from '../page/js/historique.js';
 
 const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
@@ -183,4 +186,8 @@ test('la musique pousse la dérive sans jamais revenir en arrière, et pas dans 
 test('caler les points garde leur ordre', () => {
   const t = {points:[P(0,0), P(1,1.1), P(2,1.3), P(3,9)]}; caleSur(t, [0,.5,1,1.5,2]); assert.deepEqual(t.points.map(p => p.t), [0,1,1.5,9]);
   const u = {points:[P(0,0), P(1,5)]}; caleSur(u, []); assert.equal(u.points[1].t, 5);
+});
+test('les images des explications correspondent au code de la page', () => {
+  const faites = readFileSync(new URL('../page/explications/images/scenes.txt', import.meta.url), 'utf8').trim();
+  assert.equal(createHash('sha256').update(JSON.stringify(scenes())).digest('hex'), faites, 'relancer : .venv/bin/python outils/explications.py creation');
 });

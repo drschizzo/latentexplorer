@@ -63,6 +63,7 @@ th,td { text-align:left; padding:.5rem .7rem .5rem 0; border-bottom:1px solid va
 .parts i { height:.7rem; background:var(--surface-2); border-radius:3px; overflow:hidden; } .parts i::after { content:""; display:block; height:100%; width:calc(var(--p)*100%); background:var(--accent); }
 .parts output { text-align:right; font-variant-numeric:tabular-nums; }
 .grille6 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+.variante { border:0; padding:0; cursor:pointer; } .variante:hover { outline:2px solid var(--accent); } .variante[aria-pressed=true] { outline:3px solid var(--accent); outline-offset:1px; }
 svg { align-self:center; display:block; width:100%; height:auto; font:13px var(--ui); } svg text { fill:var(--ink-soft); }
 .compare { position:relative; aspect-ratio:1; border-radius:6px; overflow:hidden; cursor:ew-resize; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
 .compare div { position:absolute; inset:0; background-repeat:no-repeat; } .compare .dessus { clip-path:inset(0 calc(100% - var(--x)) 0 0); }

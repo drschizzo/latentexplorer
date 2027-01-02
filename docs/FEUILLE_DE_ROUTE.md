@@ -23,7 +23,7 @@
 - SeedVR2 pour dépasser 1536
 - Régler la netteté des frontières entre idées
 - Joindre les photos et la musique à une carte exportée
-- Parler de la forme, de la matière et de la peinture dans la page d'explications
+- Expliquer les photos dans la page d'explications
 
 ## Jamais vérifié
 

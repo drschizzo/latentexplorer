@@ -1,11 +1,15 @@
 """Les images de la page d'explications, toutes calculées par les vrais modèles.
 
-    .venv/bin/python outils/explications.py            petit modèle
+    .venv/bin/python outils/explications.py            petit modèle : le mélange, les versions, la dérive
+    .venv/bin/python outils/explications.py creation   petit modèle : forme et matière, peinture, évolution, musique (demande Node)
     .venv-hd/bin/python outils/explications.py hd      modèle HD, à lancer ensuite : il part d'une image du premier
     .venv/bin/python outils/explications.py mesures    compare les images HD à l'original
 """
+import hashlib
 import itertools
+import json
 import math
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,6 +28,13 @@ T = {
     "renard": "a red fox in fresh snow, soft morning light",
     "court": "a tiger",
 }
+FORMES = [  # une forme, une matière
+    ("a grand piano, studio photo on a plain white background", "an object made of green moss and ferns, product photo, white background"),
+    ("a wooden armchair, studio photo on a plain white background", "a faceted blue crystal perfume bottle, studio photo on a plain white background"),
+    ("a glass teapot full of flowers, studio photo", "a small robot made of brass, 3d render"),
+]
+PEINTS = ["a hot air balloon, red and yellow, photo", "a grand piano, photo"]
+CROQUIS = [T["phare"], "a field of lavender under a blue sky, photo"]
 PLAN = [("tigre", -0.3, -0.3), ("pharaon", 0.3, -0.3), ("androide", -0.3, 0.3), ("statue", 0.3, 0.3)]
 
 
@@ -35,9 +46,14 @@ def planche(images, colonnes, cote, nom):
     o.save(SORTIE / nom, quality=82)
 
 
+def image_de(peintre, scene):
+    return Image.frombytes("RGBA", (256, 256), peintre.dessine(scene)[0]).convert("RGB")
+
+
 def petit():
     import torch
 
+    from latent import passe
     from latent.chemins import MODELE
     from latent.peintre import Peintre, TextKV, bruit
     p = Peintre(MODELE, True)
@@ -46,7 +62,7 @@ def petit():
         return {"idees": [{"texte": T[n], "graine": g, "u": u, "v": v, "poids": w} for n, g, u, v, w in parts], "variete": variete, "derive": derive}
 
     def dessine(parts, **k):
-        return Image.frombytes("RGBA", (256, 256), p.dessine(scene(parts, **k))[0]).convert("RGB")
+        return image_de(p, scene(parts, **k))
 
     un = lambda n, g=1, u=0.8, v=0.8, w=1.0: (n, g, u, v, w)  # noqa: E731
     # Mélanger dans le modèle, de l'un à l'autre
@@ -76,11 +92,12 @@ def petit():
     # Du bruit à l'image : l'état et ce que le modèle devine, à chaque passage
     trajets = {}
     for nom in ("renard", "phare", "tigre", "hybride"):
-        texte, z = p.melange(scene([un("tigre", w=0.45), un("pharaon", w=0.55)] if nom == "hybride" else [un(nom)]))
+        texte, z, _ = p.melange(scene([un("tigre", w=0.45), un("pharaon", w=0.55)] if nom == "hybride" else [un(nom)]))
         z = z.to(p.g.device, p.g.dtype)
         niveaux, etats = p.g.sampling["levels"], []
         for t, t2 in zip(niveaux, niveaux[1:]):
-            v = p.g.model.at(t)(z, z.new_full((1,), t, dtype=torch.float32), texte).to(z.dtype)
+            with torch.no_grad():
+                v = passe.passe(p.g.model.at(t), z, t, texte).to(z.dtype)
             etats.append((z, z - t * v))
             z = z + (t2 - t) * v
         trajets[nom] = [*etats, (z, z)]
@@ -115,6 +132,39 @@ def petit():
     # Les 128 nombres de chacune des 256 cases, une case par ligne
     nombres = trajets["tigre"][-1][0][0].float().cpu().reshape(128, 256).T
     Image.fromarray((nombres / 3 * 127.5 + 127.5).clamp(0, 255).byte().numpy()).save(SORTIE / "latent-tigre.png")
+
+
+def creation():
+    """Ce qu'on fait à partir des idées. Les scènes viennent de `page/explications/essais.js`, donc du code de la page."""
+    from latent import peintre
+    from latent.chemins import MODELE
+    p = peintre.Peintre(MODELE, True)
+    code = "import('./page/explications/essais.js').then(m => console.log(JSON.stringify(m.scenes())))"
+    scenes = subprocess.run(["node", "-e", code], cwd=RACINE, capture_output=True, text=True, check=True).stdout.strip()
+    e = json.loads(scenes)
+
+    def idee(texte, poids=1.0, **plus):
+        return {"texte": texte, "graine": 1, "u": 0.8, "v": 0.8, "poids": poids, **plus}
+
+    def dessine(*idees, **plus):
+        return image_de(p, {"idees": list(idees), "variete": 0.3, "derive": 0.2, **plus})
+
+    # Forme et matière : chaque idée seule, le mélange ordinaire, puis de 0 à 6 couches pour la forme
+    images, normal = [], peintre.FORME
+    for forme, matiere in FORMES:
+        images += [dessine(idee(forme)), dessine(idee(matiere)), dessine(idee(forme, 0.5), idee(matiere, 0.5))]
+        for peintre.FORME in range(peintre.COUCHES + 1):
+            images.append(dessine(idee(forme, 0.5, effet=(1, 0.02)), idee(matiere, 0.5, effet=(0.02, 1))))
+        peintre.FORME = normal
+    planche(images, 10, 256, "forme.jpg")
+    # Peindre : une montgolfière, puis un piano, à 63 endroits de la lavande, puis un croquis de plus en plus suivi
+    planche([dessine(idee(CROQUIS[1]), idee(t, 0.0, zone=z)) for t in PEINTS for z in e["zones"]], 9, 176, "pinceau.jpg")
+    planche([dessine(idee(t), couleurs=e["croquis"], teinte=f) for t in CROQUIS for f in e["forces"]], len(e["forces"]), 256, "croquis.jpg")
+    # L'évolution et la musique
+    planche([image_de(p, {"idees": i, "variete": 0.4, "derive": 0.2}) for i in e["lignee"]], 7, 192, "lignee.jpg")
+    planche([dessine({**idee(T["phare"]), "u": 0.8 + u, "v": 0.8 + v}, derive=0.6) for u, v in e["pouls"]], 9, 192, "musique.jpg")
+    # Un test vérifie que ces images sont encore celles que le code de la page demanderait.
+    (SORTIE / "scenes.txt").write_text(hashlib.sha256(scenes.encode()).hexdigest() + "\n")
 
 
 def hd():
@@ -212,4 +262,4 @@ def mesures():
             print(f"{nom} : {accord(reduit(i)):.2f}, puis {accord(droite):.2f} après recalage de {p}")
 
 
-{"hd": hd, "mesures": mesures}.get("".join(sys.argv[1:]), petit)()
+{"creation": creation, "hd": hd, "mesures": mesures}.get("".join(sys.argv[1:]), petit)()

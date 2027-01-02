@@ -1,5 +1,7 @@
 // Les figures de la page d'explications. Les parts viennent du code de l'application ; les images ont été calculées
 // d'avance par les vrais modèles (outils/explications.py).
+import { COLONNES, DUREE, FORCES, GAUCHE, HAUT, IMAGES, LIGNES, PAS, TAUX, VARIANTES, croquis, derive, ecoute, lignee, son, zone } from './essais.js';
+import { detail } from '../js/melange.js';
 import { borne, disposition, hybrides, poids, tourne, vers, VUE } from '../js/espace.js';
 
 const un = (q, dans = document) => dans.querySelector(q);
@@ -169,7 +171,36 @@ function barres(hote, noms) {
   r.oninput = va; va();
 }
 
-// 7. Les versions et la dérive.
+// 7. La forme de l'un, la matière de l'autre : chaque idée seule, le mélange ordinaire, puis de 0 à 6 couches pour la forme.
+{
+  const f = un('#fig-forme'), cases = f.querySelectorAll('.carre'), r = un('input', f); let sujet = 0;
+  const dit = [['un buisson', 'un piano couvert de mousse', 'un piano noir'], ['un flacon', 'un fauteuil en cristal', 'un fauteuil en bois'], ['un robot', 'une théière en laiton', 'une théière en verre']];
+  const va = () => {
+    const k = +r.value, [avant, juste, apres] = dit[sujet]; [0,1,2,3+k].forEach((c,j) => montre(cases[j], 'forme.jpg', 10, 3, c, sujet, ['La forme, seule', 'La matière, seule', 'Le mélange ordinaire', 'Forme et matière'][j]));
+    un('output', f).textContent = `${k} sur 6`; un('.resultat', f).textContent = `${k} couche${k > 1 ? 's' : ''} pour la forme, ${6-k} pour la matière`;
+    un('.etat', f).textContent = k < 2 ? `Trop peu de couches pour la forme : on obtient ${avant}.` : k === 2 ? 'La forme apparaît, mais la matière apporte encore la sienne.' : k === 3 ? `Le bon partage : ${juste}.` : k === 4 ? 'La forme est intacte, mais la matière ne fait plus que la teinter.' : `Plus assez de couches pour la matière : on retrouve ${apres}.`;
+  };
+  r.oninput = va; choix(un('.boutons', f), ['Piano et mousse', 'Fauteuil et cristal', 'Théière et laiton'], k => { sujet = k; va(); });
+}
+
+// 8. Peindre, avec une idée puis avec une couleur. Les zones viennent du vrai pinceau.
+function pixels(toile, lit) { const x = toile.getContext('2d'), i = x.createImageData(16, 16); for (let k = 0; k < 256; k++) i.data.set(lit(k), 4*k); x.putImageData(i, 0, 0); }
+{
+  const f = un('#fig-pinceau'), [carte, vue] = f.querySelectorAll('.carre'), toile = un('canvas', f), NOMS = ['une montgolfière', 'un piano']; let objet = 0, c = 4, l = 2;
+  const va = () => { const z = zone(c, l); pixels(toile, k => [72, 160, 116, 255*z[k]]); montre(vue, 'pinceau.jpg', COLONNES, 2*LIGNES, c, objet*LIGNES + l, `Un champ de lavande, avec ${NOMS[objet]} à l’endroit peint`); };
+  pointe(carte, [.5, .28], PAS[0], (x, y) => { c = borne(Math.round((x-GAUCHE)/PAS[0]), 0, COLONNES-1); l = borne(Math.round((y-HAUT)/PAS[1]), 0, LIGNES-1); va(); });
+  choix(un('.boutons', f), ['Une montgolfière', 'Un piano'], k => { objet = k; va(); });
+}
+{
+  const f = un('#fig-croquis'), vue = f.querySelectorAll('.carre')[1], r = un('input', f); let sujet = 0;
+  const DIT = [['Sans le croquis : un phare au coucher du soleil.', 'Le ciel se réchauffe déjà ; la mer et le rocher gardent leurs couleurs.', 'Le ciel est orange, la mer bleue, et les coups de brosse du tableau sont intacts.', 'Les couleurs s’imposent, et le rocher commence à bleuir.', 'Le rocher se confond avec la mer.', 'Les couleurs sont celles du croquis, mais le tableau s’y noie.'],
+    ['Sans le croquis : un champ de lavande sous un ciel bleu.', 'Le ciel pâlit à peine : le prompt l’emporte encore.', 'Le prompt demande un ciel bleu. Devant de l’orange, le modèle préfère y voir un champ doré.', 'Le champ doré se précise, et la lavande bleuit.', 'Le premier plan perd ses fleurs.', 'Le bas n’est plus qu’un aplat bleu : trop forte, la couleur efface la matière.']];
+  pixels(un('canvas', f), k => croquis.slice(4*k, 4*k+4));
+  const va = () => { const k = +r.value; montre(vue, 'croquis.jpg', FORCES.length, 2, k, sujet, DIT[sujet][k]); un('output', f).textContent = n(FORCES[k], 1); un('.etat', f).textContent = DIT[sujet][k]; };
+  r.oninput = va; choix(un('.boutons', f), ['Un phare', 'Un champ de lavande'], k => { sujet = k; va(); });
+}
+
+// 9. Les versions et la dérive.
 {
   const f = un('#fig-versions'), cases = Array.from({length:6}, () => { const d = document.createElement('div'); d.className = 'carre'; un('.grille6', f).append(d); return d; });
   choix(un('.boutons', f), ['Bruit seul', 'Bruit et embeddings décalés'], l => cases.forEach((c,k) => montre(c, 'versions.jpg', 6, 2, k, l, `Seed ${k+1}`)));
@@ -178,7 +209,20 @@ function barres(hote, noms) {
   pointe(pave, [.45, .25], .1, (x, y) => { c.style.left = 100*x+'%'; c.style.top = 100*y+'%'; montre(vue, 'derive.jpg', 10, 10, Math.min(9, Math.floor(10*x)), Math.min(9, Math.floor(10*y)), 'L’image à cet endroit'); });
 }
 
-// 8. Le rythme d'un trajet réel : écart entre deux images successives, moyenné par groupes de cinq.
+// 10. Une lignée : l'image 0, ses variantes de 1 à 6, puis celles de chacune.
+{
+  const f = un('#fig-lignee'), grande = un('.carre', f), retour = un('.btn', f), COLS = 7, case_ = (el, k) => montre(el, 'lignee.jpg', COLS, Math.ceil(lignee.length/COLS), k%COLS, Math.floor(k/COLS), detail(lignee[k].parents));
+  const boutons = Array.from({length:VARIANTES}, () => { const b = document.createElement('button'); b.className = 'carre variante'; un('.grille6', f).append(b); return b; });
+  const role = p => !p.effet ? '' : p.effet[0] > p.effet[1] ? ' (sa forme)' : ' (sa matière)', recette = i => i.parents.map(p => `${pourcent(p.poids)} ${p.nom.toLowerCase()}${role(p)}`).join(', ');
+  const va = k => {
+    const parent = k > VARIANTES ? Math.ceil((k-VARIANTES)/VARIANTES) : k, rang = !k ? 1 : k > VARIANTES ? 3 : 2; case_(grande, k); retour.disabled = !k;
+    boutons.forEach((b,j) => { const e = (parent ? VARIANTES*parent : 0) + 1 + j; b.onclick = () => va(e); case_(b, e); b.removeAttribute('role'); b.setAttribute('aria-pressed', e === k); });
+    un('.etat', f).textContent = `${['Au départ', 'Première génération', 'Deuxième génération'][rang-1]} : ${recette(lignee[k])}.`;
+  };
+  retour.onclick = () => va(0); va(0);
+}
+
+// 11. Le rythme d'un trajet réel : écart entre deux images successives, moyenné par groupes de cinq.
 {
   const AVANT = [1.9,1.7,1.7,1.4,1,1.1,1.1,1.2,1,1,1.1,1.2,1.3,1.5,1.6,1.7,1.9,1.8,2.2,2.6,2.7,1.7,2.1,2.2,2.2,2,2,1.8,1.5,1.3,1.2,1.1,1.1,1.1,1.1,1.1,1.1,1.2,1.5,1.3,1.2,.9,.8,.8,1,1.4,2.1,2.5,2.6,2.4,2,1.6,1.3,1.1,.9,.7,.6,.6,.6,.5,.5,0,.3,.5,.6,.7,.8,.9,1.1,1.2,1.5,1.8,2.1,2.5,2.9,3.4,4.4,4.1,2.8];
   const APRES = [1.7,1.9,1.8,1.8,1.8,1.9,1.9,1.9,1.9,1.9,1.9,1.8,1.8,1.8,1.7,1.8,1.7,1.6,1.7,1.7,1.7,1.5,1.5,1.5,1.6,1.6,1.6,1.6,1.6,1.7,1.6,1.6,1.6,1.7,1.6,1.8,1.8,1.8,1.8,1.8,1.6,1.5,1.5,1.5,1.5,1.6,1.6,1.6,1.6,1.8,1.4,1.6,1.6,1.6,1.6,1.5,1.6,1.6,1.6,1.6,1.6,1.5,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.3,2.2,2.3,2.1,2.1];
@@ -192,7 +236,26 @@ function barres(hote, noms) {
   };
 }
 
-// 9. La même image, avant et après le modèle HD.
+// 12. La musique : ses basses, ses temps, et l'image qu'elles déplacent. Le son et l'analyse sont calculés ici.
+{
+  const f = un('#fig-musique'), svg = un('svg', f), vue = un('.carre', f), b = un('.btn', f), r = un('input', f), X = t => 10 + t/DUREE*380, fin = derive(DUREE-.01)[0];
+  const trace = g => Array.from({length:301}, (_,k) => `${k ? 'L' : 'M'}${X(k/300*DUREE).toFixed(1)} ${g(Math.min(DUREE-.01, k/300*DUREE)).toFixed(1)}`).join('');
+  svg.innerHTML = ecoute.temps.map(t => `<path d="M${X(t)} 10V230" stroke="var(--line)"/>`).join('') + `<path d="${trace(t => 230 - 110*ecoute.basses[Math.min(ecoute.basses.length-1, Math.floor(t*100))])}L390 230L10 230Z" fill="var(--hl)" fill-opacity=".3" stroke="var(--hl)" stroke-width="1.5"/>
+    <path d="${trace(t => 230 - 210*derive(t)[0]/fin)}" fill="none" stroke="var(--accent)" stroke-width="2.5"/><path class="l" stroke="var(--ink)" stroke-width="1.5"/>` + [0,2,4,6].map(t => `<text x="${X(t)}" y="252" text-anchor="${t ? t === 6 ? 'end' : 'middle' : 'start'}">${t} s</text>`).join('');
+  let ctx = null, source = null, debut = 0;
+  const va = t => { const k = Math.min(DUREE*IMAGES-1, Math.floor(t*IMAGES)); r.value = t; un('output', f).textContent = `${n(t, 1)} s`; un('.l', svg).setAttribute('d', `M${X(t)} 10V230`); montre(vue, 'musique.jpg', 9, 8, k%9, Math.floor(k/9), 'Le phare à cet instant'); };
+  const arrete = () => { source?.stop(); source = null; b.textContent = 'Écouter'; };
+  const avance = () => { if (!source) return; va(Math.max(0, ctx.currentTime - debut)%DUREE); requestAnimationFrame(avance); };
+  b.onclick = async () => {
+    if (source) return arrete();
+    ctx ??= new AudioContext(); await ctx.resume(); if (source) return;
+    const t = ctx.createBuffer(1, son.length, TAUX); t.copyToChannel(son, 0); source = ctx.createBufferSource(); source.buffer = t; source.loop = true; source.connect(ctx.destination);
+    const ici = r.value % (DUREE-.1); source.start(0, ici); debut = ctx.currentTime - ici; b.textContent = 'Arrêter'; avance();
+  };
+  r.oninput = () => { if (source) arrete(); va(+r.value); }; b.textContent = 'Écouter'; va(0);
+}
+
+// 13. La même image, avant et après le modèle HD.
 {
   const f = un('#fig-hd'), c = un('.compare', f), [dessous, dessus] = c.querySelectorAll('div'), droite = c.querySelectorAll('span')[1];
   const TAILLES = [512, 1024, 1536], ZONES = [[1,50,50], [4,34,34], [4,50,8], [4,50,62]];
@@ -204,7 +267,7 @@ function barres(hote, noms) {
   pointe(c, [.5, .5], .05, x => c.style.setProperty('--x', 100*x+'%'));
   choix(un('.tailles', f), TAILLES.map(t => `${t} px`), k => { taille = k; va(); }, 1); choix(un('.zones', f), ['Entière', 'L’œil', 'La coiffe', 'Le museau'], k => { zone = k; va(); });
 }
-// 10. Ses entrées, ses deux steps, ses seeds, et ce qui en reste à 256 px.
+// 14. Ses entrées, ses deux steps, ses seeds, et ce qui en reste à 256 px.
 {
   const [bruit, source, , sortie] = document.querySelectorAll('#fig-entrees .carre');
   montre(bruit, 'hd-passes.jpg', 3, 2, 0, 0, 'Du bruit'); montre(source, 'hybride-256.png', 1, 1, 0, 0, 'L’image de départ'); montre(sortie, 'hybride-512.jpg', 1, 1, 0, 0, 'L’image HD');
