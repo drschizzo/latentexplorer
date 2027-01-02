@@ -222,7 +222,15 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   à-coup. Vu sur une seule métamorphose.
 - **Une seule étape en seconde passe** pour phare → hybride : avec les trois ordinaires (0,91), le phare se voit à travers l'animal.
   30 s au lieu de 60, hors chargement et décodage.
-- **Pas essayé** : `joyfox/LTX-2.3-Transition-LORA` (0,39 Go, Apache 2.0), entraînée pour les transformations entre deux images.
+- **La vidéo doit rester proche de ce qu'on a vu en parcourant le trajet.** Mesuré à chaque instant contre l'image de l'application, par
+  DINOv2 (1 = identique) : la recette ci-dessus tombe à 0,61 au milieu de phare → hybride (0,80 en moyenne).
+- **La LoRA de transition, plus une image de l'application toutes les 12 images** (`joyfox/LTX-2.3-Transition-LORA`, force 1, mot
+  « zhuanchang » à la fin de la consigne ; images en `guide`, force 1 ; bruit à 0,91) : 0,89 pour phare → hybride et 0,96 pour hybride →
+  chouette, sans fantôme. Sans la LoRA, l'animal apparaît plus brusquement (7,6 contre 5,6) ; sans les images, la LoRA raconte une
+  autre histoire (0,36 au pire). Une image toutes les 20 : 0,82 au lieu de 0,84, en aperçu.
+- **Plus c'est fidèle, moins LTX ajoute de mouvement** : hybride → chouette ne cligne plus des yeux. L'écart entre les images clés est le
+  réglage.
+- **Une consigne automatique suffit** : « [description de départ]. In one continuous fluid transformation, it becomes [celle d'arrivée] ».
 
 ## La vitesse
 
