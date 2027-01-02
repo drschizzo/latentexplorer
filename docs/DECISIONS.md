@@ -206,6 +206,14 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   0 à 0,3 au lieu de 6 à 8. La consigne vient du modèle qui décrit les photos, plus une phrase de mouvement.
 - **Tenu aux deux bouts, il bouge moins** : l'hybride tourne la tête et revient, mais le phare reste presque figé. Une consigne
   précise y ajoute des mouettes, pas les vagues demandées.
+- **Ne tenir que l'image de départ, et interdire les mouvements de caméra** par une consigne négative (`--nag`) : le mouvement passe de
+  0,4 à 2,5 par image pour le phare, où une vague s'écrase sur les rochers, et de 0,6 à 2,9 pour l'hybride, le cadre restant fixe.
+  Sans consigne négative, la caméra avance même quand on lui demande l'immobilité.
+- **Écartés, en aperçu** (première passe seule, 40 s) : affaiblir l'image de fin (autre ciel, couleurs brûlées) ; une image de la
+  version libre au milieu (retour brusque en cinq images, ou fin cassée).
+- **Pour repartir**, les 30 dernières images se fondent dans la métamorphose déjà commencée. Si l'image est alors trop loin du départ,
+  les deux se superposent (deux têtes) : l'animation revient d'abord sur ses pas. Convient à une tête qui tourne, pas à une vague.
+  Le seuil (25 sur 255) n'a été vu que sur ces deux cas : 16 et 42.
 
 ## La vitesse
 
