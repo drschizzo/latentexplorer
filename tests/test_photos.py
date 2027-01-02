@@ -3,16 +3,12 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from latent import descripteur, photos  # noqa: E402
-
-
-class FauxModele:
-    def at(self, t):
-        return lambda z, t, texte: torch.zeros_like(z)
+from latent import descripteur, passe, photos  # noqa: E402
 
 
 class TestRappel(unittest.TestCase):
@@ -28,9 +24,11 @@ class TestRappel(unittest.TestCase):
 
     def test_un_rappel_entier_rend_la_photo_et_aucun_ne_change_rien(self):
         z, photo, niveaux = torch.randn(1, 2, 4, 4), torch.randn(1, 2, 4, 4), [1.0, 0.9, 0.7, 0.0]
-        rend = lambda f: photos.dessine(FauxModele(), z, None, niveaux, [(f, photo)])  # noqa: E731
-        torch.testing.assert_close(rend(1.0), photo)
-        torch.testing.assert_close(rend(0.0), z)
+        faux = mock.Mock()
+        rend = lambda f: passe.dessine(faux, z, None, niveaux, [(f, photo)])  # noqa: E731
+        with mock.patch.object(passe, "passe", lambda reseau, z, t, texte: torch.zeros_like(z)):
+            torch.testing.assert_close(rend(1.0), photo)
+            torch.testing.assert_close(rend(0.0), z)
 
 
 class TestDescription(unittest.TestCase):

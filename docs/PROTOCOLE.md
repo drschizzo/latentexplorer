@@ -8,7 +8,7 @@ WebSocket `/ws`. La page envoie du JSON ; le serveur répond en JSON pour les no
 {"idees": [{"texte": "a red fox", "graine": 1, "u": 0.8, "v": 0.8, "poids": 0.7}], "variete": 0.4, "derive": 0.2}
 ```
 
-`graine` choisit la version, `u` et `v` (des angles) la dérive, `poids` la part dans l'image. Une idée peut porter `photo`, l'identifiant d'une photo apprise ; `texte` est alors sa description. Le serveur ramène leur somme à 1.
+`graine` choisit la version, `u` et `v` (des angles) la dérive, `poids` la part dans l'image. Une idée peut porter `photo`, l'identifiant d'une photo apprise ; `texte` est alors sa description. `effet`, facultatif, est une paire `[forme, matière]` qui multiplie sa part : `[1, 0.02]` ne donne que la forme. Le serveur ramène la somme des parts à 1, pour la forme et pour la matière.
 
 ## De la page
 

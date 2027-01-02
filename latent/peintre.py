@@ -9,10 +9,11 @@ import torch
 import torch.nn.functional as F
 from tiny_image_gen import flow
 from tiny_image_gen.engine import Engine
-from tiny_image_gen.model import TextKV
+from tiny_image_gen.model import GRID, TextKV
 from tiny_image_gen.sample import Generator
 
-from . import descripteur, photos
+from . import descripteur, passe, photos
+from .passe import COUCHES, FORME, Texte
 
 VARIETE_PHOTO = 0.4  # une photo supporte moins d'écart qu'un texte : au-delà, on ne la reconnaît plus
 INDIVIDU = 0.7  # ce que « variété » = 1 ajoute au texte encodé, en écarts-types
@@ -40,6 +41,17 @@ def bruit(graine: int, u: float, v: float, force: float) -> torch.Tensor:
     z, d = base(graine)
     poids = torch.tensor([math.cos(u), math.sin(u), math.cos(v), math.sin(v)]) / math.sqrt(2)
     return z + force * torch.einsum("i,ichw->chw", poids, d)[None]
+
+
+def parts(idees: list[dict]) -> list[tuple[float, float]]:
+    """La part de chaque idée dans la forme et dans la matière, de somme 1. `effet` règle ce qu'une idée donne à l'une et à l'autre."""
+    poids = [[i["poids"] * x for x in i.get("effet", (1, 1))] for i in idees]
+    forme, matiere = (sum(p) for p in zip(*poids, strict=True))
+    return [(f / forme, m / matiere) for f, m in poids]
+
+
+def par_couche(forme: float, matiere: float) -> torch.Tensor:
+    return torch.tensor([forme] * FORME + [matiere] * (COUCHES - FORME))
 
 
 class Peintre:
@@ -105,17 +117,16 @@ class Peintre:
         n = modele.k.shape[3]
         return tuple(x[..., :n, :] for x in self.ecarts[graine])
 
-    def melange(self, e: dict) -> tuple[TextKV, torch.Tensor, list[tuple[float, torch.Tensor]]]:
+    def melange(self, e: dict) -> tuple[Texte | TextKV, torch.Tensor, list[tuple[float, torch.Tensor]]]:
         idees = e["idees"]
         # Même longueur pour tous les textes, pour que leur encodage ne change pas quand on en mélange d'autres.
         plus_long = max(len(self.jetons(i["texte"])) for i in idees)
         longueur = next(n for n in self.g.lengths if n >= plus_long)
-        total = sum(i["poids"] for i in idees)
         z, rms, textes, rappels = 0, 0.0, [], []
-        for i in idees:
-            w, graine = i["poids"] / total, int(i["graine"])
+        for i, (forme, matiere) in zip(idees, parts(idees), strict=True):
+            graine = int(i["graine"])
             cle, texte, n, photo = self.lit(i, longueur)
-            if photo and (f := photos.force(w, graine, i["u"], i["v"])):
+            if photo and (f := photos.force(min(forme, matiere), graine, i["u"], i["v"])):
                 rappels.append((f, photo.latent))
             if cle not in self.echelles:
                 self.echelles[cle] = (texte.k.float().std().item(), texte.v.float().std().item())
@@ -123,33 +134,36 @@ class Peintre:
             if variete := e["variete"] * (VARIETE_PHOTO if photo else 1):
                 (dk, dv), (ek, ev) = self.ecart(graine, texte), self.echelles[cle]
                 k, v = k + INDIVIDU * variete * ek * dk, v + INDIVIDU * variete * ev * dv
-            textes.append((w * math.exp(photo.biais) if photo else w, k, v, n))
-            b = bruit(graine, i["u"], i["v"], e["derive"])
-            z = z + w * b
-            rms += w * b.square().mean().sqrt().item()
+            # Une photo répète sa description : sans le biais, elle prendrait plus que sa part.
+            textes.append((par_couche(forme, matiere) * (math.exp(photo.biais) if photo else 1), k, v, n))
+            b = bruit(graine, i["u"], i["v"], e["derive"])  # le bruit place les formes
+            z = z + forme * b
+            rms += forme * b.square().mean().sqrt().item()
         # La moyenne de deux bruits est plus faible que chacun d'eux ; le modèle attend la pleine amplitude.
         z = z * (rms / z.square().mean().sqrt().item())
         return (self.boucle(textes, longueur) if isinstance(self.g.model, Engine) else self.cote_a_cote(textes)), z, rappels
 
-    def cote_a_cote(self, textes: list[tuple]) -> TextKV:
+    def cote_a_cote(self, textes: list[tuple]) -> Texte:
         """Les textes se suivent, et chacun reçoit une part d'attention égale à son poids.
 
         Additionner les textes mot à mot ne marche pas : dès que leurs longueurs diffèrent, le modèle lit le
         remplissage du plus court comme des mots, et l'image casse."""
         k = torch.cat([k[..., :n, :] for _, k, _, n in textes], 3)
         v = torch.cat([v[..., :n, :] for _, _, v, n in textes], 3)
-        # Un masque flottant s'ajoute aux scores d'attention. Le modèle y met 1 pour l'image, d'où le 1 ici aussi.
-        masque = torch.cat([torch.full((1, n), 1 + math.log(w)) for w, _, _, n in textes], 1)
         vide = -k.shape[3] % 32  # peu de tailles différentes : le GPU prépare un programme pour chacune
+        # Un masque flottant s'ajoute aux scores d'attention. Le modèle y met 1 pour l'image, d'où le 1 ici aussi.
+        masque = torch.cat([(1 + poids.log())[:, None].expand(-1, n) for poids, _, _, n in textes], 1)
+        masque = F.pad(F.pad(masque, (0, vide), value=-1e4), (0, GRID * GRID), value=1.0).to(k.device, k.dtype)
         k, v = (F.pad(x, (0, 0, 0, vide)) for x in (k, v))
-        return TextKV(k, v, F.pad(masque, (0, vide), value=-1e4).to(k.device, k.dtype))
+        return Texte(k, v, list(masque[:, None, None, None].unbind(0)))
 
     def boucle(self, textes: list[tuple], longueur: int) -> TextKV:
         """Pour le Neural Engine, qui n'accepte qu'un masque tout ou rien : chaque texte se répète pour remplir la
         longueur commune, puis on les additionne. Un peu moins fidèle."""
         k = v = 0
-        for w, ki, vi, n in textes:
+        for poids, ki, vi, n in textes:
             places = [i if i < n else 1 + (i - 1) % max(1, n - 1) for i in range(longueur)] if n > 1 else [0] * longueur
+            w = poids.to(ki.device, ki.dtype)[None, :, None, None, None]
             k, v = k + w * ki[..., places, :], v + w * vi[..., places, :]
         return TextKV(k, v, torch.ones(1, longueur, dtype=torch.bool))
 
@@ -159,8 +173,8 @@ class Peintre:
         debut = time.perf_counter()
         texte, z, rappels = self.melange(e)
         z, niveaux = z.to(self.g.device, self.g.dtype), self.g.sampling["levels"]
-        if rappels:
-            latent = photos.dessine(self.g.model, z, texte, niveaux, rappels)
+        if isinstance(texte, Texte):
+            latent = passe.dessine(self.g.model, z, texte, niveaux, rappels)
         else:
             latent = flow.sample(self.g.model, z, texte, levels=niveaux)
         image = self.g.decode(latent).cpu()

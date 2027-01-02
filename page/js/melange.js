@@ -9,10 +9,19 @@ const court = v => Math.round(v*1000)/1000;
 
 export const pleine = i => !!i.parents || !!i.texte.trim();
 
+// Ce qu'une idée donne au mélange : tout, seulement sa forme, ou seulement sa matière. Un effet est une paire [forme, matière]
+// qui multiplie sa part. Jamais zéro : seule, ou au milieu d'idées du même rôle, elle doit encore donner une image.
+const PEU = .02, EFFETS = {forme:[1, PEU], matiere:[PEU, 1]};
+export const ROLES = {tout:'Tout', forme:'Forme', matiere:'Matière'};
+function effet(i) {
+  const [a,b] = i.effet ?? [1,1], [c,d] = EFFETS[i.role] ?? [1,1], x = [a*c, b*d].map(v => Math.max(.001, court(v)));
+  return x.every(v => v === 1) ? {} : {effet:x};
+}
+
 // Changer la version ou la dérive d'une recette les change chez tous ses parents. La version 1 est le mélange gardé.
 function composants(i) {
-  if (!i.parents) return [{idee:{texte:i.texte.trim(), ...(i.photo && {photo:i.photo}), graine:i.graine, u:court(i.u), v:court(i.v)}, nom:nomCourt(i), part:1}];
-  return i.parents.flatMap(p => composants({...p, graine:p.graine + 7919*(i.graine-1), u:p.u + i.u - DERIVE, v:p.v + i.v - DERIVE}).map(c => ({...c, part:c.part*p.poids})));
+  if (!i.parents) return [{idee:{texte:i.texte.trim(), ...(i.photo && {photo:i.photo}), graine:i.graine, u:court(i.u), v:court(i.v), ...effet(i)}, nom:nomCourt(i), part:1}];
+  return i.parents.flatMap(p => composants({...p, graine:p.graine + 7919*(i.graine-1), u:p.u + i.u - DERIVE, v:p.v + i.v - DERIVE, role:i.role}).map(c => ({...c, part:c.part*p.poids})));
 }
 
 // Pour ces idées : les idées simples qu'elles contiennent, chacune une seule fois, et une fonction qui donne leurs parts à

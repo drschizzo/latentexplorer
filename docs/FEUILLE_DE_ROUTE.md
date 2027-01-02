@@ -12,6 +12,7 @@
 - Photos comme idées, apprises en une trentaine de secondes, nettes en direct, avec une description proposée
 - Cartes enregistrées sous un nom, exportées et relues
 - Un mélange gardé comme idée, et recroisé
+- Une idée qui ne donne que sa forme, ou que sa matière
 
 ## Idées, non décidées
 

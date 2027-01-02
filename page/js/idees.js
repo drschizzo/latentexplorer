@@ -1,7 +1,7 @@
 // La liste des idées : les écrire, en ajouter, en retirer, changer toute la carte. Rien ici ne déplace le curseur, sauf la
 // vignette d'une idée, qui y va, et changer de carte.
 import { ecart, placeLibre, poids } from './espace.js';
-import { detail, nomRecette, recette } from './melange.js';
+import { ROLES, detail, nomRecette, recette } from './melange.js';
 import { annonce, contenu, e, ecoute, ideesPleines, neuve, nom, passager, range, scene, trajetVide } from './etat.js';
 import { arrete, glisse, vueEntiere } from './curseur.js';
 import { memorise } from './historique.js';
@@ -24,7 +24,18 @@ function ligne(i, k) {
   li.append(v, s, x);
   if (i.parents) { // un mélange gardé : son texte n'est qu'un nom, et on dit de quoi il est fait
     s.placeholder = 'Nom du mélange'; s.setAttribute('aria-label', `Nom du mélange ${k+1}`); const p = document.createElement('p'); p.className = 'recette'; p.textContent = detail(i.parents); li.append(p);
-  } lignes.set(i, li); return li;
+  }
+  li.append(roles(i)); lignes.set(i, li); return li;
+}
+// Ce que l'idée donne au mélange. Visible seulement pour l'idée choisie, comme tout ce qui la règle.
+function roles(i) {
+  const d = document.createElement('div'); d.className = 'choix'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Ce que cette idée donne aux mélanges');
+  const titres = {tout:'L’idée entière se mélange', forme:'Ses contours et sa composition, avec la matière des autres', matiere:'Ses couleurs et ses textures, sur la forme des autres'};
+  const bouton = () => d.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.role === (i.role ?? 'tout')));
+  d.append('Donne', ...Object.entries(ROLES).map(([r, texte]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.role = r; b.textContent = texte; b.title = titres[r];
+    b.onclick = () => { memorise(`changer ce que donne « ${nom(i)} »`); if (r === 'tout') delete i.role; else i.role = r; bouton(); annonce('monde'); }; return b;
+  })); bouton(); const c = document.createElement('p'); c.className = 'conseil'; c.textContent = 'Une matière se décrit mieux comme un objet : « an object made of green moss ».'; d.append(c); return d;
 }
 function liste() { lignes.clear(); $('#liste').replaceChildren(...e.idees.map(ligne)); $('#retour').hidden = !e.avant; illustre(); marque(); }
 function illustre() { lignes.forEach((li,i) => montre(li.vignette, scene(i))); } // les mêmes images que la carte, qui les demande

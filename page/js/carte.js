@@ -4,6 +4,7 @@ import { VUE, borne, depuis, hybrides, poids, profondeurs, vers } from './espace
 import { chemin, duree } from './chemin.js';
 import { annonce, e, ecoute, nom, passager, scene } from './etat.js';
 import { arrete, glisse, pivote, pose, vueEntiere } from './curseur.js';
+import { ROLES } from './melange.js';
 import { memorise } from './historique.js';
 import { surImage, toile } from './image.js';
 import { montre, surVignette, veut } from './vignettes.js';
@@ -113,7 +114,7 @@ function dessine() {
       if (n.legende) n.legende.style.transform = `translate(-50%,${64*g - 11}px)`;
     }
   };
-  e.idees.forEach((i,k) => { const n = surIdees.get(i); if (!n) return; place(n, i, .2); n.legende.textContent = nom(i); n.setAttribute('aria-pressed', i === passager.choisie); });
+  e.idees.forEach((i,k) => { const n = surIdees.get(i); if (!n) return; place(n, i, .2); n.legende.textContent = i.role ? `${ROLES[i.role]} : ${nom(i)}` : nom(i); n.setAttribute('aria-pressed', i === passager.choisie); });
   melanges.forEach(m => place(surHybrides.get(m.cle), m, .11));
   balises.forEach((n,k) => place(n, e.trajet.points[k], 0, 3000));
   viseur.style.transform = `translate(${centre[0]}px,${centre[1]}px) translate(-50%,-50%) scale(${grosseur(ici[2])})`;

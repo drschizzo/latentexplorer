@@ -4,7 +4,7 @@ On part du texte encodé de sa description, et on n'a le droit de s'en écarter 
 mélanger ensuite comme un texte : apprise librement, elle est plus fidèle, mais ne donne plus d'hybrides.
 
 Ce texte donne une image nette qui ressemble à la photo, sans en avoir les détails. Près de l'idée, le dessin est donc aussi
-ramené vers la photo elle-même, à chaque passage du modèle : voir `force` et `dessine`.
+ramené vers la photo elle-même, à chaque passage du modèle : voir `force`, et `dessine` dans passe.py.
 """
 
 import hashlib
@@ -69,17 +69,6 @@ def force(part: float, graine: int, u: float, v: float) -> float:
     x = min(1.0, max(0.0, (part - RAPPEL[0]) / (RAPPEL[1] - RAPPEL[0])))
     proche = max(0.0, (math.cos(u - 0.8) + math.cos(v - 0.8)) / 2)  # 0,8 : la dérive de départ, dans etat.js
     return x * x * (3 - 2 * x) * (1.0 if graine == 1 else 0.5) * proche
-
-
-def dessine(modele, z: torch.Tensor, texte: TextKV, niveaux: list[float], rappels: list[tuple[float, torch.Tensor]]) -> torch.Tensor:
-    """Comme `flow.sample`, en ramenant vers les photos ce que chaque passage devine."""
-    for t, suivant in zip(niveaux, niveaux[1:]):
-        vitesse = modele.at(t)(z, z.new_full((1,), t, dtype=torch.float32), texte)
-        image, bruit = z - t * vitesse, z + (1 - t) * vitesse
-        for f, photo in rappels:
-            image = image + f * (photo - image)
-        z = ((1 - suivant) * image + suivant * bruit).to(z.dtype)
-    return z
 
 
 @lru_cache(1)

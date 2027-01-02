@@ -18,6 +18,7 @@ une façon de se déplacer ne touche donc pas le serveur ; changer de modèle ne
 | --- | --- |
 | `chemins.py` | Tous les chemins du projet. |
 | `peintre.py` | `Peintre.dessine(scène, côté)` : mélange les textes encodés et les bruits, appelle le modèle. |
+| `passe.py` | Un passage dans le modèle, avec des parts réglées couche par couche : forme d'un côté, matière de l'autre. |
 | `photos.py` | Apprend une photo, le texte encodé qui la fait redessiner, et y ramène l'image quand on est près. Un fichier par photo dans `photos/`. |
 | `descripteur.py` | Propose la description d'une photo, avec un petit modèle de vision. Chargé à la première demande. |
 | `session.py` | Une page connectée : reçoit les demandes, choisit l'ordre, répond. |
@@ -78,6 +79,10 @@ Un module ne modifie pas l'affichage d'un autre : il annonce.
 
 **Un mélange gardé** est une idée avec `parents` : des idées simples et leur `poids`, toujours à plat, même gardées d'un mélange de
 mélanges. Son `texte` n'est qu'un nom. Le serveur n'en sait rien : `melange.js` le remplace par ses parents avant chaque demande.
+
+**Forme et matière.** Le `role` d'une idée devient un `effet`, deux facteurs qui multiplient sa part : l'un dans les trois premières
+couches d'attention du modèle, l'autre dans les trois dernières. `passe.py` refait pour cela le `forward` du modèle, qui n'accepte
+qu'un masque pour toutes les couches ; `tests/test_peintre.py` vérifie que les deux calculent la même chose.
 
 **Les vignettes.** Une vignette est gardée sous sa *scène*, la description exacte envoyée au serveur. Un module appelle
 `veut(nom, scènes)` avec tout ce qu'il montre, et `montre(élément, scène)` pour l'afficher. Le cache ne demande que ce qui

@@ -10,6 +10,17 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Exception : le Neural Engine** n'accepte qu'un masque tout ou rien. Chaque texte y est répété, puis additionné ; un peu moins fidèle.
 - **Le bruit mélangé est ramené à sa pleine amplitude**, sinon l'image s'affadit.
 
+## Forme et matière
+
+- **Les trois premières couches d'attention portent la forme, les trois dernières la matière**, à chaque passage. Essayé sur six paires :
+  un fauteuil en cristal, une théière en laiton, une voiture en laine, un visage tatoué de porcelaine. Avec deux couches, la forme se
+  perd ; avec quatre, la matière ne passe plus.
+- **Moins bien : partager entre les passages.** Un seul passage pour la forme, et la matière reprend tout ; deux, et elle n'a plus d'effet.
+- **Le bruit suit les parts de la forme**, puisque c'est lui qui la place.
+- **Un rôle laisse 2 % à l'autre moitié, jamais zéro** : près d'elle-même, une idée « Matière » doit encore donner une image.
+- **Une matière s'écrit comme un objet** : « an object made of green moss » couvre tout le piano ; « moss and ferns » pose des fougères
+  à côté ; un gros plan de la mousse, ou le seul mot « gold », n'a presque pas d'effet. D'où le conseil dans la liste.
+
 ## Les mélanges gardés
 
 - **Une recette, pas une image.** Garder l'image et la réapprendre comme une photo prendrait 30 s et perdrait les versions. La recette

@@ -9,6 +9,8 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
 - **Mes cartes** : enregistre la carte sous un nom, idées et trajet compris, et rouvre les autres. cmd+S met à jour celle qui est
   ouverte. Les cartes sont des fichiers, dans `cartes/` ; « Exporter » et « Ouvrir un fichier » servent à les donner.
 - **Annuler** : le bouton ou cmd+Z, pour tout, y compris un déplacement du curseur ; cmd+maj+Z rétablit.
+- **Forme et matière** : l'idée choisie dans la liste peut ne donner aux mélanges que sa forme, ou que sa matière. Une chaise
+  « Forme » près d'une porcelaine « Matière » devient une chaise en porcelaine.
 - **Garder comme idée** : fait du mélange sous le curseur une idée à part entière, avec ses versions, à croiser à son tour.
 - **Versions** : chaque idée en a une infinité ; choisir une idée dans la liste pour les voir. « Variété » règle leurs différences.
 - **Dérive** : glisser sur l'image déplace la composition.
@@ -19,7 +21,7 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
   `.venv/bin/python outils/bibliotheque.py`.
 - **Photo** : « + Photo » en fait une idée comme une autre, qui se mélange aux textes et aux autres photos. Une
   description en anglais est proposée, à corriger si besoin ; il faut ensuite attendre une trentaine de secondes. Sa version 1 est la photo même ; les autres s'en éloignent. Elle reste dans `photos/`, sur l'ordinateur.
-- **HD** : à l'arrêt, l'image est redessinée en 512. « Très haute résolution » va jusqu'à 1536.
+- **HD** : à l'arrêt, l'image est redessinée en 512. « Agrandir en HD » va jusqu'à 1536.
 
 ## Lancer
 

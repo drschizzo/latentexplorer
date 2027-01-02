@@ -81,6 +81,11 @@ h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
 .liste .choisie textarea { height:auto; min-height:36px; max-height:120px; white-space:pre-wrap; overflow:auto; field-sizing:content; border-color:var(--doux); }
 /* De quoi un mélange gardé est fait : seulement quand on le choisit. */
 .recette { display:none; grid-column:2 / -1; margin:0 0 4px; color:var(--doux); font-size:13px; } .choisie .recette { display:block; }
+/* Un choix parmi quelques-uns. */
+.choix { display:flex; align-items:center; gap:2px; font-size:13px; color:var(--doux); } .choix button { font:inherit; color:var(--doux); background:none; border:1px solid transparent; border-radius:6px; padding:4px 10px; cursor:pointer; }
+.choix button:first-of-type { margin-left:6px; } .choix button:hover { color:var(--texte); } .choix button[aria-pressed=true] { color:var(--texte); background:var(--plan); border-color:var(--doux); }
+.conseil { display:none; flex-basis:100%; margin:4px 0 0; } .choix:has([data-role=matiere][aria-pressed=true]) .conseil { display:block; }
+.liste .choix { display:none; flex-wrap:wrap; grid-column:2 / -1; margin-bottom:6px; } .liste .choisie .choix { display:flex; }
 .liste .b { padding:0 11px; height:36px; }
 #biblio { width:min(1180px,94vw); height:min(900px,92dvh); max-width:none; max-height:none; padding:0; border:1px solid var(--trait); border-radius:10px; background:var(--fond); color:var(--texte); overflow:hidden; }
 #biblio[open] { display:grid; grid-template-rows:auto 1fr; }

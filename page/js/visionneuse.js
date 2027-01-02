@@ -45,7 +45,7 @@ quand(HD, ({id:recu, n, ms, pixels}) => {
 });
 
 $('#agrandit').onclick = () => { arrete(); affiche(toile); cadre.classList.remove('reel'); fenetre.showModal(); bilan(); if (infos.hd.length) demande(1024); };
-quand('pret', () => { $('#agrandit').textContent = infos.hd.length ? 'Très haute résolution' : 'Agrandir'; if (fenetre.open) bilan(); });
+quand('pret', () => { $('#agrandit').textContent = infos.hd.length ? 'Agrandir en HD' : 'Agrandir'; if (fenetre.open) bilan(); });
 $('#affine').onclick = () => demande(suivant());
 $('#interrompt').onclick = interrompt;
 $('#garde').onclick = () => telecharge(vue);

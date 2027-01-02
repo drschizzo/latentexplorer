@@ -127,3 +127,9 @@ test('un mélange gardé se filme comme ses parents', () => {
   const f = film(t, [...l, g], 30); assert.deepEqual(f.idees.map(i => i.texte), ['a', 'b']); f.parts.forEach(p => assert.ok(Math.abs(p[0]+p[1]-1) < .01));
 });
 test('un nom court pour une description', () => { assert.equal(nomCourt(I('a red fox in fresh snow, soft light')), 'red fox'); assert.equal(nomCourt(I('x', {nom:'Renard'})), 'Renard'); });
+test('un rôle règle ce que l’idée donne, et survit au mélange gardé', () => {
+  const l = [I('fauteuil', {role:'forme'}), I('cristal', {role:'matiere'}), I('renard')], m = melange(l, [.4,.4,.2]);
+  assert.deepEqual(m.map(i => i.effet), [[1,.02], [.02,1], undefined]); assert.ok(!('effet' in m[2])); // sinon les vignettes changeraient de clé
+  const g = I('g', {parents:recette(l, [.4,.4,.2])}); assert.deepEqual(melange([g], [1]), m);
+  assert.deepEqual(melange([{...g, role:'matiere'}], [1]).map(i => i.effet), [[.02,.02], [.001,1], [.02,1]]);
+});
