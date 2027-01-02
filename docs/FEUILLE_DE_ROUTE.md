@@ -29,5 +29,5 @@
 
 - Les gestes au doigt sur un écran tactile, peindre compris (pincer n'y zoome pas)
 - Les temps trouvés dans de vraies chansons : seulement dans des coups de synthèse
-- Une vidéo HD avec de la musique ou de la peinture (les deux sont vérifiées en 256)
+- Une vidéo avec de la peinture, hors des tests, et une vidéo HD avec de la musique (vérifiée en 256)
 - Le rendu HD avec `--neural-engine`
