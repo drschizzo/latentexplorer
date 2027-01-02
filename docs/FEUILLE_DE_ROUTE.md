@@ -15,6 +15,7 @@
 - Une idée qui ne donne que sa forme, ou que sa matière
 - Peindre sur l'image, avec une idée ou une couleur
 - Évolution : choisir des variantes, génération après génération
+- Une musique sur le trajet, dont les basses font bouger l'image, gardée dans la vidéo
 
 ## Idées, non décidées
 

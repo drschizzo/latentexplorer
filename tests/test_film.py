@@ -7,10 +7,12 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from latent import musiques  # noqa: E402
 from latent.film import Film, compose, ffmpeg, place_cles, repartit, sans_teinte  # noqa: E402
 
 
@@ -72,6 +74,26 @@ class TestFilm(unittest.IsolatedAsyncioTestCase):
         for etat in self.p.etats:
             self.assertEqual([i["texte"] for i in etat["idees"]], ["a", "b"])  # une part nulle, mais peinte
             self.assertEqual((etat["teinte"], len(etat["couleurs"])), (0.2, 1024))
+
+    async def test_la_musique_dure_autant_que_l_image(self):
+        for secondes in (1, 5):  # plus courte que le film, puis plus longue
+            musique = self.dossier / ("a" * 16)
+            subprocess.run([ffmpeg(), "-v", "error", "-y", "-f", "lavfi", "-i", f"sine=d={secondes}", "-f", "wav", musique], check=True)
+            with mock.patch.object(musiques, "MUSIQUES", self.dossier):
+                self.film.lance(self.demande([[1.0, 0.0]] * 60, cote=256) | {"musique": "a" * 16, "pouls": [[k / 10, 0.5] for k in range(60)]})
+                await self.film.tache
+            self.assertEqual(self.recus[-1]["etat"], "fini", self.recus[-1])
+            self.assertEqual(len(self.images()), 60)
+            self.assertAlmostEqual(self.p.etats[-1]["idees"][0]["u"], 5.9)
+            self.assertEqual(self.p.etats[-1]["idees"][0]["v"], 0.5)
+            infos = subprocess.run([ffmpeg(), "-i", self.dossier / self.recus[-1]["nom"]], capture_output=True, text=True).stderr
+            self.assertIn("Audio: aac", infos)
+            self.assertIn("Duration: 00:00:02.0", infos)
+
+    async def test_une_musique_disparue_est_dite(self):
+        self.film.lance(self.demande([[1.0, 0.0]] * 3, cote=256) | {"musique": "b" * 16})
+        await self.film.tache
+        self.assertEqual(self.recus[-1], {"etat": "rate", "raison": "la musique est introuvable"})
 
     def images(self):
         chemin = self.dossier / self.recus[-1]["nom"]

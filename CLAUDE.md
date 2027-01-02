@@ -9,4 +9,4 @@ refaire). Messages : [protocole](docs/PROTOCOLE.md). Suite : [feuille de route](
 - Essayer dans le navigateur sur un autre port (`serveur.py --port 8018 --cartes un-dossier-temporaire`) : la carte en cours
   est enregistrée dans le navigateur par adresse, et celle du port 8017 est à l'utilisateur, comme celles du dossier `cartes/`.
 - Un commit par sujet, poussé sur `main`.
-- `modele/`, `affineur/`, `descripteur/`, `.venv/`, `.venv-hd/`, `films/`, `photos/` et `cartes/` ne vont jamais dans le dépôt.
+- `modele/`, `affineur/`, `descripteur/`, `.venv/`, `.venv-hd/`, `films/`, `photos/`, `cartes/` et `musiques/` ne vont jamais dans le dépôt.

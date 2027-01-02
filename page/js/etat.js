@@ -39,7 +39,7 @@ function lit() {
 export const e = typeof localStorage === 'undefined' ? migre(DEPART) : lit();
 // Ce qui ne s'enregistre pas. choisie : l'idée dont on voit les versions ; lecture : le trajet défile ; peindre : glisser sur l'image y peint.
 // essai : l'image montre la variante choisie dans l'onglet Évolution, et pas le mélange sous le curseur.
-export const passager = {choisie:null, lecture:false, tete:0, point:-1, peindre:false, essai:false};
+export const passager = {choisie:null, lecture:false, tete:0, point:-1, peindre:false, essai:false, pouls:null};
 
 // Les annonces : 'point' (le curseur bouge), 'vue' (l'espace tourne), 'monde' (une image change quelque part),
 // 'idees' (la liste change), 'peinture' (ce qu'on a peint sur l'image change), 'evolution', 'choix', 'trajet', 'lecture'.
@@ -69,7 +69,9 @@ export function scene(point) {
 }
 // L'image en direct et la vidéo portent en plus ce qu'on a peint. Les vignettes non : la carte montre les idées telles quelles.
 export const reglages = () => ({variete:e.variete, derive:e.derive, ...(e.couleurs && {couleurs:e.couleurs, teinte:e.teinte})});
-export function scenePeinte(point) { const idees = ideesPleines(); return {idees:melange(idees, poids(idees, point), true), ...reglages()}; }
+export function scenePeinte(point) { const idees = ideesPleines(); const [a,b] = passager.pouls ?? [0,0]; // la musique, pendant la lecture
+  return {idees:melange(idees, poids(idees, point), true).map(i => a || b ? {...i, u:i.u + a, v:i.v + b} : i), ...reglages()};
+}
 // La scène d'une seule idée, où qu'elle soit.
 export const sceneDe = idee => ({idees:melange([idee], [1]), variete:e.variete, derive:e.derive});
 export const essai = () => passager.essai && e.onglet === 'evolution' && e.evolution?.parent || null;

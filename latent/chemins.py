@@ -8,6 +8,7 @@ DONNEES = RACINE / "donnees"
 COULEURS = DONNEES / "couleurs.json"  # mesuré par outils/couleurs.py
 FILMS = RACINE / "films"  # les vidéos exportées, hors du dépôt
 PHOTOS = RACINE / "photos"  # les photos ajoutées et ce qu'on en a appris, hors du dépôt
+MUSIQUES = RACINE / "musiques"  # celles des trajets, hors du dépôt
 CARTES = RACINE / "cartes"  # les cartes enregistrées, hors du dépôt
 # Hors du dépôt : voir « Installer » dans README.md.
 MODELE = RACINE / "modele"

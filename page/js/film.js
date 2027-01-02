@@ -2,6 +2,7 @@
 import { duree, film } from './chemin.js';
 import { arrete } from './curseur.js';
 import { e, ecoute, ideesPleines, reglages } from './etat.js';
+import { poulsA } from './musique.js';
 import { envoie, infos, quand } from './serveur.js';
 
 const $ = s => document.querySelector(s), fenetre = $('#film');
@@ -13,6 +14,7 @@ const cote = () => +$('#film-cote').value, ips = () => +$('#film-ips').value, hd
 const enCours = () => demande || nouvelles?.etat === 'cours';
 const temps = s => s < 60 ? `${Math.max(5, Math.ceil(s/5)*5)} s` : `${Math.ceil(s/60)} min`;
 const prepare = () => film(e.trajet, ideesPleines(), ips());
+const musique = () => e.trajet.musique ? {musique:e.trajet.musique.id, ...(poulsA(0) && {pouls:Array.from({length:prepare().images}, (_,k) => poulsA(k/ips()))})} : {};
 // Le serveur place les clés selon les images ; avant de les voir, le changement des parts en donne une idée.
 const clesEnviron = p => 2 + 7*p.slice(1).reduce((s,l,k) => s + l.reduce((d,w,i) => d + Math.abs(w - p[k][i]), 0), 0);
 function affiche() {
@@ -42,7 +44,7 @@ $('#film-ferme').onclick = () => fenetre.close();
 fenetre.onclose = () => $('#film-vue').pause();
 for (const s of ['#film-cote', '#film-ips', '#film-hd']) $(s).onchange = affiche;
 $('#film-lance').onclick = () => {
-  demande = envoie({genre:'film', cote:cote(), ips:ips(), ...reglages(), hd:hd(), ...prepare()}); nouvelles = null; affiche();
+  demande = envoie({genre:'film', cote:cote(), ips:ips(), ...reglages(), hd:hd(), ...prepare(), ...musique()}); nouvelles = null; affiche();
 };
 $('#film-stop').onclick = () => envoie({genre:'film_stop'});
 quand('message', m => { if (m.film) { nouvelles = m.film; demande = false; affiche(); } });

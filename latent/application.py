@@ -14,6 +14,7 @@ from .affineur import Affineur
 from .cartes import Cartes
 from .chemins import CARTES, DONNEES, FILMS, PAGE, PHOTOS
 from .film import Film
+from .musiques import ADRESSES as MUSIQUES
 from .origine import notre_page
 from .peintre import Peintre
 from .session import Session
@@ -54,6 +55,7 @@ def application(modele: Path, gpu: bool, cartes: Path = CARTES) -> Starlette:
         routes=[
             WebSocketRoute("/ws", session),
             *Cartes(cartes).adresses(),
+            *MUSIQUES,
             Mount("/donnees", Fichiers(directory=DONNEES)),
             Mount("/films", Fichiers(directory=FILMS, check_dir=False)),
             Mount("/photos", Fichiers(directory=PHOTOS, check_dir=False)),

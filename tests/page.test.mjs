@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, profondeurs, tourne, vers } from '../page/js/espace.js';
-import { ajoute, chemin, duree, film, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
+import { ajoute, caleSur, chemin, duree, film, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
 import { migre, scene, e } from '../page/js/etat.js';
 import { melange, nomCourt, recette } from '../page/js/melange.js';
 import { gomme, peintCouleur, peintIdee, tache } from '../page/js/pinceau.js';
 import { portee } from '../page/js/evolution.js';
+import { analyse, pouls } from '../page/js/rythme.js';
 import { annule, memorise, retablit } from '../page/js/historique.js';
 
 const proche = (a, b, tol = 1e-6) => assert.ok(ecart(a, b) < tol, `${JSON.stringify(a)} loin de ${JSON.stringify(b)}`);
@@ -161,4 +162,25 @@ test('les variantes sont des recettes valides, toutes différentes de leur paren
     }
   }
   assert.equal(portee(parents0(), [], 1, 4, h).length, 4); function parents0() { return [{...I('a'), nom:'a', poids:1}]; }
+});
+
+function coups(parMinute, duree, debut = .2, taux = 22050) { // une grosse caisse, et un peu de bruit
+  const s = new Float32Array(duree*taux); for (let k = 0; k < s.length; k++) s[k] = .02*Math.sin(k*k%977);
+  for (let t = debut; t < duree; t += 60/parMinute) for (let k = 0; k < .15*taux; k++) { const i = Math.round(t*taux)+k; if (i < s.length) s[i] += .8*Math.exp(-k/taux*25)*Math.sin(2*Math.PI*60*k/taux); }
+  return analyse(s, taux);
+}
+test('les temps d’une musique tombent sur ses coups', () => {
+  for (const bpm of [84, 100, 125, 140]) {
+    const {temps} = coups(bpm, 20), p = 60/bpm; assert.ok(Math.abs(temps.length - 20/p) <= 2, `${bpm} : ${temps.length} temps`);
+    for (const t of temps.slice(1, -1)) { const d = ((t-.2)/p)%1; assert.ok(Math.min(d, 1-d)*p < .04, `${bpm} : ${t}`); }
+  }
+});
+test('la musique pousse la dérive sans jamais revenir en arrière, et pas dans le silence', () => {
+  const r = coups(120, 8); let avant = 0; for (let t = 0; t < 8; t += 1/30) { const [u] = pouls(r, .5, t); assert.ok(u >= avant); avant = u; } assert.ok(avant > 1);
+  const [u, v] = pouls(r, .5, 60); assert.ok(Math.abs(u - avant) < .2); assert.equal(v, 0);
+  const rien = analyse(new Float32Array(44100), 44100); assert.deepEqual(rien.temps, []); assert.deepEqual(pouls(rien, 1, .5), [0,0]);
+});
+test('caler les points garde leur ordre', () => {
+  const t = {points:[P(0,0), P(1,1.1), P(2,1.3), P(3,9)]}; caleSur(t, [0,.5,1,1.5,2]); assert.deepEqual(t.points.map(p => p.t), [0,1,1.5,9]);
+  const u = {points:[P(0,0), P(1,5)]}; caleSur(u, []); assert.equal(u.points[1].t, 5);
 });

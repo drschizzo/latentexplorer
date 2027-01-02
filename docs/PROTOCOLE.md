@@ -22,7 +22,7 @@ bleu, opacité, de 0 à 255, avec `teinte`, leur force, de 0 à 1.
 | `{genre:"vignettes", id, lot:[scène…]}` | Dessine en 128, dans l'ordre, quand rien ne bouge. Remplace le lot précédent ; 200 au plus. |
 | `{genre:"hd", id, cote}` | Affine l'image `id` jusqu'à 512, 1024 ou 1536, en passant par les tailles qui manquent. Ignoré si `id` n'est plus la dernière. |
 | `{genre:"stop"}` | Interrompt la HD. |
-| `{genre:"film", cote, ips, hd, variete, derive, couleurs, teinte, idees, parts, images, arcs}` | Exporte un trajet : `cote` 256, 512 ou 1024, `ips` 24, 30 ou 60, `idees` sans leur `poids` mais avec leur `zone`, `parts` leur part image par image, `images` le nombre d'images à filmer (une boucle a une ligne de `parts` en plus : le retour au départ). `arcs`, `[début, fin, arrêt au début, arrêt à la fin]` en images : là où le serveur répartit le mouvement. Ignoré si un export est en cours. |
+| `{genre:"film", cote, ips, hd, variete, derive, couleurs, teinte, musique, pouls, idees, parts, images, arcs}` | Exporte un trajet : `cote` 256, 512 ou 1024, `ips` 24, 30 ou 60, `idees` sans leur `poids` mais avec leur `zone`, `parts` leur part image par image, `images` le nombre d'images à filmer (une boucle a une ligne de `parts` en plus : le retour au départ). `arcs`, `[début, fin, arrêt au début, arrêt à la fin]` en images : là où le serveur répartit le mouvement. `musique`, l'identifiant d'une musique, et `pouls`, `[u, v]` à ajouter à la dérive pour chaque image, sont facultatifs. Ignoré si un export est en cours. |
 | `{genre:"film_stop"}` | Interrompt l'export. |
 | `{genre:"photo", texte, pixels}` | Apprend une photo : sa description, et ses pixels RGBA en 256 × 256, en base64. Remplace l'apprentissage en cours. |
 | `{genre:"decris", id, pixels}` | Demande une description pour une photo, aux mêmes pixels. |
@@ -63,6 +63,11 @@ Une carte : `{nom, date, image, contenu}`. `image` est un aperçu en `data:`, `c
 | `DELETE /cartes/{id}` | La déplace dans `cartes/supprimees/`. |
 
 Un échec répond `{raison}`. Écrire demande de venir de notre page (`Origin`).
+
+## Les musiques, en HTTP
+
+`POST /musiques`, avec le fichier pour corps, répond `{id}` ; l'échec, `{raison}`. `GET /musiques/{id}` le rend. 200 Mo au plus. Écrire demande de venir
+de notre page.
 
 ## Entre le serveur et le processus HD
 

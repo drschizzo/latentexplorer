@@ -31,12 +31,21 @@
         <span class="pousse"></span>
         <button class="b" id="exporte">Exporter en vidéo</button>
       </div>
-      <div id="piste"><div id="bande"><div id="regle"></div><div id="fin" title="Retour au premier point" hidden></div><div id="tete"></div></div><p id="invite">Placez le curseur dans l’espace puis ajoutez un point, et recommencez plus loin. Ou laissez-vous proposer un trajet, et retouchez-le.</p></div>
+      <div id="piste"><div id="bande"><canvas id="onde" hidden></canvas><div id="regle"></div><div id="fin" title="Retour au premier point" hidden></div><div id="tete"></div></div><p id="invite">Placez le curseur dans l’espace puis ajoutez un point, et recommencez plus loin. Ou laissez-vous proposer un trajet, et retouchez-le.</p></div>
       <div class="outils" id="reglages">
         <label class="c">Durée <input type="number" id="duree" min="0" step="0.5"> s</label>
         <label class="c"><input type="checkbox" id="boucle"> En boucle</label>
         <label class="c" title="L’image change à vitesse constante entre deux points"><input type="checkbox" id="regulier"> Rythme régulier</label>
+        <label class="b" id="musique-ajoute" title="La musique donne l’heure, et ses basses poussent la dérive"><input type="file" id="musique-fichier" accept="audio/*" aria-label="Ajouter une musique">+ Musique</label>
         <span class="pousse"></span><span class="note" id="clique">Cliquez un point pour régler son heure et sa pause.</span>
+      </div>
+      <div class="outils" id="musique-zone" hidden>
+        <b id="musique-nom"></b><span class="note" id="musique-etat" role="status"></span>
+        <span class="pousse"></span>
+        <label class="c" title="À quel point les basses font bouger l’image">Élan <input type="range" id="elan" min="0" max="1" step="0.01"></label>
+        <button class="b" id="cale" title="Amène chaque point sur le temps le plus proche">Caler les points</button>
+        <button class="b" id="toute" title="Étire le trajet sur toute la musique">Toute la musique</button>
+        <button class="b" id="musique-retire" title="Retirer la musique" aria-label="Retirer la musique">×</button>
       </div>
       <div class="outils" id="fiche" hidden>
         <b id="rang"></b>

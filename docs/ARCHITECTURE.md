@@ -26,9 +26,10 @@ une façon de se déplacer ne touche donc pas le serveur ; changer de modèle ne
 | `affineur_mlx.py` | Le processus HD. N'importe rien du reste : il tourne dans un autre environnement. |
 | `recalage.py` | Superpose l'image HD à l'original, que le grand modèle décale un peu. |
 | `film.py` | L'export d'un trajet en vidéo, par ffmpeg. Un seul à la fois ; il continue si la page se recharge. |
+| `musiques.py` | Les musiques des trajets, dans `musiques/`, nommées par l'empreinte de leur contenu. |
 | `cartes.py` | Les cartes enregistrées : un fichier JSON par carte, dans `cartes/`. Ne regarde pas ce qu'elles contiennent. |
 | `origine.py` | Reconnaît notre page : un autre site ne doit ni se connecter, ni écrire. |
-| `application.py` | Les adresses : la page, `/donnees`, `/films`, `/photos`, `/cartes`, `/ws`. |
+| `application.py` | Les adresses : la page, `/donnees`, `/films`, `/photos`, `/cartes`, `/musiques`, `/ws`. |
 
 `serveur.py`, à la racine, ne fait que lire les options et lancer l'application.
 
@@ -48,6 +49,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | --- | --- |
 | `espace.js` | Calculs : parts, voisinages, rotations, dispositions. **Pur**, testé. |
 | `melange.js` | Calculs : de quoi une idée est faite, et les idées simples d'un mélange. **Pur**, testé. |
+| `rythme.js` | Calculs : les temps et les basses d'une musique. **Pur**, testé. |
 | `evolution.js` | Calculs : les variantes d'un mélange. **Pur**, testé. |
 | `pinceau.js` | Calculs : ce qu'un coup de pinceau change. **Pur**, testé. |
 | `chemin.js` | Calculs : un trajet et ses temps. **Pur**, testé. |
@@ -61,6 +63,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `versions.js` | La planche des versions, et les onglets du bas. |
 | `portee.js` | L'onglet « Évolution ». |
 | `montage.js` | L'éditeur de trajets. |
+| `musique.js` | La musique du trajet : la charger, la jouer, donner l'heure à `montage.js`. |
 | `film.js` | La fenêtre d'export en vidéo. |
 | `peinture.js` | Peindre sur l'image : la palette et le geste. |
 | `photo.js` | La fenêtre d'ajout d'une photo. |
@@ -97,6 +100,10 @@ vidéo ; `scene`, pour les vignettes, l'ignore. Au serveur, une zone donne un ma
 
 **Ce que montre l'image**, c'est `sceneVivante()` : le mélange sous le curseur, avec sa peinture, ou la variante choisie dans l'onglet
 « Évolution » (`essai()`), jusqu'à ce que le curseur bouge. Une variante est une recette, comme un mélange gardé.
+
+**La musique** appartient au trajet (`trajet.musique`). La page l'analyse à chaque chargement, le serveur ne fait que garder le fichier
+et le joindre à la vidéo. Pendant la lecture, c'est l'horloge du son qui fait avancer le trajet. `pouls(écoute, élan, t)` ne dépend que
+de l'instant : la lecture et la vidéo montrent donc le même mouvement.
 
 **Les vignettes.** Une vignette est gardée sous sa *scène*, la description exacte envoyée au serveur. Un module appelle
 `veut(nom, scènes)` avec tout ce qu'il montre, et `montre(élément, scène)` pour l'afficher. Le cache ne demande que ce qui

@@ -21,6 +21,7 @@ from PIL import Image, ImageFilter
 
 from .affineur import Affineur
 from .chemins import FILMS
+from .musiques import fichier as fichier_musique
 
 COTES = (256, 512, 1024)
 CADENCES = (24, 30, 60)
@@ -34,6 +35,12 @@ AILLEURS = ("/opt/homebrew/bin", "/usr/local/bin", "~/miniconda3/bin", "~/opt/mi
 
 def ffmpeg() -> str | None:
     return shutil.which("ffmpeg") or shutil.which("ffmpeg", path=os.pathsep.join(os.path.expanduser(d) for d in AILLEURS))
+
+
+def son(musique: Path, duree: float) -> tuple[str, ...]:
+    """Le début de la musique, qui s'éteint avec l'image. Trop courte, elle laisse du silence, sans couper le film."""
+    return ("-i", str(musique), "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-t", f"{duree:.3f}",
+            "-af", f"afade=t=out:st={max(0.0, duree - 0.8):.3f}:d=0.8")
 
 
 def tableau(rgba: bytes, cote: int) -> np.ndarray:
@@ -142,13 +149,16 @@ class Film:
             cote, ips, total = m["cote"], m["ips"], m["images"]
             if cote not in COTES or ips not in CADENCES or not 0 < total <= min(IMAGES_MAX, len(m["parts"])):
                 raise ValueError("réglages d'export invalides")
+            musique = fichier_musique(m["musique"]) if m.get("musique") else None
+            if musique and not musique.exists():
+                raise ValueError("la musique est introuvable")
             await self.annonce(etat="cours", part=0.0, reste=None)
             self.dossier.mkdir(exist_ok=True)
             hd = bool(m["hd"])
             chemin = self.dossier / f"trajet-{time.strftime('%Y-%m-%d-%Hh%Mm%S')}-{cote}{'-hd' if hd else ''}.mp4"
             encodeur = await asyncio.create_subprocess_exec(
                 self.ffmpeg, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{cote}x{cote}", "-r", str(ips),
-                "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-crf", "17", "-preset", "medium",
+                "-i", "-", *(son(musique, total / ips) if musique else ()), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-crf", "17", "-preset", "medium",
                 # Les réglages ordinaires font palpiter l'image, surtout à chaque image complète : on les espace de dix secondes.
                 "-tune", "grain", "-bf", "0", "-g", str(10 * ips),
                 "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -189,17 +199,18 @@ class Film:
         peintre = await asyncio.shield(self.peintre)
         boucle = asyncio.get_running_loop()
         vue: list = [None, None]  # pendant une pause, rien ne change
+        pouls = m.get("pouls") or [(0.0, 0.0)] * n  # ce que la musique ajoute à la dérive, image par image
 
-        async def basse(lieu: float) -> np.ndarray:
+        async def basse(lieu: float, pousse: tuple[float, float] = (0.0, 0.0)) -> np.ndarray:
             depart = time.monotonic()
             k = min(int(lieu), len(parts) - 1)
             suite = parts[min(k + 1, len(parts) - 1)]
             ici = [round(a + (b - a) * (lieu - k), 6) for a, b in zip(parts[k], suite, strict=True)]
-            if vue[0] != ici:
-                idees = [i | {"poids": w} for i, w in zip(m["idees"], ici, strict=True) if w > 0 or "zone" in i]
+            if vue[0] != (ici, pousse):
+                idees = [i | {"poids": w, "u": i["u"] + pousse[0], "v": i["v"] + pousse[1]} for i, w in zip(m["idees"], ici, strict=True) if w > 0 or "zone" in i]
                 etat = {"idees": idees} | {c: m[c] for c in ("variete", "derive", "couleurs", "teinte") if c in m}
                 pixels, _ = await boucle.run_in_executor(self.fil, peintre.dessine, etat, 256)
-                vue[:] = ici, tableau(pixels, 256)
+                vue[:] = (ici, pousse), tableau(pixels, 256)
             temps["image"] += time.monotonic() - depart
             faites["image"] += 1
             return vue[1]
@@ -233,7 +244,7 @@ class Film:
             lieux = repartit(n, m["arcs"], mesures, cumul)
         if not hd:
             for k in range(n):
-                yield octets(agrandit(await basse(lieux[k]), cote))
+                yield octets(agrandit(await basse(lieux[k], pouls[k]), cote))
                 if k % 5 == 0:
                     await point()
             return
@@ -241,7 +252,7 @@ class Film:
             basses = np.memmap(fichier, np.uint8, "w+", shape=(n, 256, 256, 3))
             cumul = np.zeros(n)
             for k in range(n):
-                basses[k] = await basse(lieux[k])
+                basses[k] = await basse(lieux[k], pouls[k])
                 if k:
                     cumul[k] = cumul[k - 1] + np.abs(basses[k].astype(np.int16) - basses[k - 1]).mean()
             cles += place_cles(cumul)

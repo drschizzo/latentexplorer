@@ -80,6 +80,13 @@ export function regleDuree(trajet, voulue) {
   const f = Math.max(voulue, ECART_MIN*2*trajet.points.length)/avant;
   trajet.points.forEach(p => { p.t = rond(p.t*f); p.pause = rond((p.pause || 0)*f); }); trajet.retour = rond(trajet.retour*f);
 }
+// Amène chaque point sur le temps de la musique le plus proche, sans en mettre deux au même endroit. Le premier reste au départ.
+export function caleSur({points}, temps) {
+  for (let k = 1; k < points.length; k++) {
+    const min = depart(points[k-1]) + ECART_MIN, t = temps.filter(t => t >= min).reduce((m,t) => m === null || Math.abs(t-points[k].t) < Math.abs(m-points[k].t) ? t : m, null);
+    points[k].t = rond(t !== null && (Math.abs(t-points[k].t) < 1.5 || points[k].t < min) ? t : Math.max(min, points[k].t)); // hors de la musique, il reste où il est
+  }
+}
 export function retire(points, k) {
   points.splice(k, 1); const t0 = points[0]?.t || 0; points.forEach(p => p.t = rond(p.t - t0));
 }

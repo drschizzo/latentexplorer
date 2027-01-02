@@ -5,6 +5,7 @@ import { annonce, e, ecoute, passager, scene, trajetVide } from './etat.js';
 import { arrete, pose } from './curseur.js';
 import { pleine } from './melange.js';
 import { memorise } from './historique.js';
+import { demarre, dessineOnde, heure, poulsA } from './musique.js';
 import { trajetSuit } from './carte.js';
 import { montre, surVignette, veut } from './vignettes.js';
 
@@ -30,17 +31,17 @@ function joue() {
   if (passager.lecture) return arrete();
   if (points().length < 2) return;
   arrete(); quitte(); if (passager.tete >= duree(e.trajet) - .05) passager.tete = 0;
-  passager.lecture = true; passager.point = -1; annonce('lecture', 'trajet'); dernier = performance.now(); requestAnimationFrame(image);
+  passager.lecture = true; passager.point = -1; annonce('lecture', 'trajet'); dernier = performance.now(); demarre(passager.tete); requestAnimationFrame(image);
 }
 function image(t) {
   if (!passager.lecture) return;
-  const fin = duree(e.trajet); let ici = passager.tete + Math.min(.25, Math.max(0, t-dernier)/1000); dernier = t;
-  if (ici >= fin) { if (e.trajet.boucle) ici %= fin; else { va(fin); return arrete(); } }
-  va(ici);
+  const fin = duree(e.trajet); let ici = heure() ?? passager.tete + Math.min(.25, Math.max(0, t-dernier)/1000); dernier = t;
+  if (ici >= fin) { if (e.trajet.boucle) { ici %= fin; demarre(ici); } else { va(fin); return arrete(); } }
+  passager.pouls = poulsA(ici); va(ici);
   const x = marge + ici*parSeconde; if (x > piste.scrollLeft + piste.clientWidth - 40 || x < piste.scrollLeft) piste.scrollLeft = x - 60;
   requestAnimationFrame(image);
 }
-ecoute('lecture', () => { $('#joue').textContent = passager.lecture ? 'Pause' : 'Lire'; $('#joue').setAttribute('aria-pressed', passager.lecture); });
+ecoute('lecture', () => { if (!passager.lecture) passager.pouls = null; $('#joue').textContent = passager.lecture ? 'Pause' : 'Lire'; $('#joue').setAttribute('aria-pressed', passager.lecture); });
 
 // --- La ligne de temps
 const reperes = [];
@@ -70,7 +71,7 @@ function affiche() {
   while (reperes.length < l.length) reperes.push(repere(reperes.length));
   if (!echelleFigee) parSeconde = borne((piste.clientWidth - 2*marge - 20)/Math.max(fin, 8), 22, 90);
   bande.style.width = `${Math.max(piste.clientWidth, 2*marge + fin*parSeconde + 20)}px`;
-  const pas = parSeconde > 55 ? 1 : parSeconde > 30 ? 2 : 5; bande.style.setProperty('--pas', `${pas*parSeconde}px`);
+  dessineOnde(marge, parSeconde); const pas = parSeconde > 55 ? 1 : parSeconde > 30 ? 2 : 5; bande.style.setProperty('--pas', `${pas*parSeconde}px`);
   $('#regle').replaceChildren(...Array.from({length:Math.floor((bande.clientWidth-marge)/(pas*parSeconde))+1}, (_,k) => { const s = document.createElement('span'); s.textContent = `${k*pas} s`; s.style.left = `${marge + k*pas*parSeconde}px`; return s; }));
   l.forEach((q,k) => {
     const n = reperes[k]; n.style.left = `${marge + q.t*parSeconde}px`; n.temps.textContent = k+1; n.pause.style.width = `${(q.pause||0)*parSeconde}px`;
@@ -103,7 +104,7 @@ $('#ajoute').onclick = () => {
   arrete(); let k; const {x,y,z} = e, l = points();
   modifie(() => { k = ajoute(l, {x,y,z}, passager.tete); passager.point = k; }); passager.tete = l[k].t; montreTete();
 };
-$('#propose').onclick = () => { arrete(); modifie(() => { e.trajet = {...trajetVide(), boucle:true, regulier:e.trajet.regulier, points:propose(e.idees.filter(pleine), hybrides(e.idees))}; passager.point = -1; }); passager.tete = 0; joue(); };
+$('#propose').onclick = () => { arrete(); modifie(() => { e.trajet = {...trajetVide(), boucle:true, regulier:e.trajet.regulier, musique:e.trajet.musique, points:propose(e.idees.filter(pleine), hybrides(e.idees))}; passager.point = -1; }); passager.tete = 0; joue(); };
 $('#fiche-ferme').onclick = () => choisit(-1);
 $('#vide').onclick = () => { arrete(); modifie(() => { e.trajet.points = []; passager.point = -1; }); passager.tete = 0; montreTete(); };
 $('#replace').onclick = () => { const k = passager.point, {x,y,z} = e; modifie(() => Object.assign(points()[k], {x,y,z})); va(points()[k].t); };

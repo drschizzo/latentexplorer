@@ -20,6 +20,9 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
   dans un champ de lavande. Une couleur est une consigne, que le modèle suit à sa façon. La peinture reste en place quand on
   déplace le curseur, et le reste de l'image change autour ; les vidéos la gardent.
 - **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer.
+- **Musique** : « + Musique », sous le trajet. Elle joue pendant la lecture, ses basses poussent la dérive (« Élan »), et la vidéo la
+  garde. « Caler les points » les amène sur les temps, « Toute la musique » étire le trajet sur sa durée. Le fichier est copié dans
+  `musiques/`, sur l'ordinateur.
 - **Vidéo** : « Exporter en vidéo » crée un MP4 du trajet en 256, 512 ou 1024, avec ou sans détails HD. Les fichiers restent
   dans `films/`.
 - **Bibliothèque** : 219 idées et 24 voyages, dans `donnees/idees.txt`. Pour redessiner leurs vignettes après une modification :

@@ -25,7 +25,7 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 
 - **La variante choisie s'affiche en grand sans passer par la carte.** La poser d'office aurait rempli la carte d'essais ; là, on ne
   garde que ce qu'on veut, avec le même bouton qu'ailleurs.
-- **Un changement touche les parents selon leur part** : au hasard égal, un tiers des variantes ne se distinguaient pas de l'image choisie.
+- **Un changement touche les parents selon leur part** : au hasard égal, trop de variantes ne se distinguaient pas de l'image choisie.
 - **Chaque portée commence par des changements différents** (version, doses, dérive, une idée qui s'invite, une qui part, forme et
   matière), et rien de peint n'y entre.
 - **La bibliothèque s'invite dès une audace de 0,3.** Avec les seules idées de la carte, souvent toutes déjà dans le mélange, la lignée tourne en rond.
@@ -127,6 +127,16 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Rythme régulier par défaut.** À vitesse constante dans l'espace, l'image stagne près des idées et bascule au milieu. On
   avance donc à vitesse constante de *changement* des parts. Les heures aux points ne bougent pas.
 - **Tangentes bornées, nulles à une pause** : la courbe ne dépasse pas les points.
+
+## La musique
+
+- **Les basses font avancer la dérive sur un axe, et la font sursauter sur l'autre.** L'avance ne revient jamais en arrière, et la dérive
+  tourne en rond : rien ne casse, même après dix minutes. Les idées et le trajet, eux, ne bougent pas avec le son.
+- **La période d'abord, les temps ensuite** (`rythme.js`) : la période la plus régulière des attaques, autour de 120 par minute, puis la
+  suite d'instants qui la suit en tombant sur des attaques. Vérifié sur des coups de synthèse, de 84 à 140 par minute ; pas
+  mesuré sur de vraies chansons au tempo changeant.
+- **Une boucle n'est pas sans couture avec une musique** : le son repart du début, et la dérive aussi.
+- **Le rythme régulier d'une vidéo se mesure sans la musique** : sinon il effacerait ses coups.
 
 ## Le rendu HD
 
