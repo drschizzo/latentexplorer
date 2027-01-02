@@ -29,7 +29,7 @@ function affiche() {
   if (fini) {
     const url = `films/${encodeURIComponent(n.nom)}`, v = $('#film-vue'), l = $('#film-lien');
     if (v.dataset.nom !== n.nom) { v.dataset.nom = n.nom; v.src = url; }
-    l.href = url; l.download = n.nom; l.textContent = `Enregistrer (${(n.poids/1e6).toFixed(1).replace('.', ',')} Mo)`;
+    l.href = url; l.download = n.nom; l.textContent = `Télécharger (${(n.poids/1e6).toFixed(1).replace('.', ',')} Mo)`;
   }
   $('#film-etat').textContent = c ? (n?.reste == null ? 'Export lancé, estimation dans un instant…' : `Encore ${temps(n.reste)} environ. Vous pouvez fermer cette fenêtre.`)
     : !infos.pret ? 'Le serveur ne répond pas.' : !infos.film ? 'Il manque ffmpeg pour créer des vidéos : voir le README.'

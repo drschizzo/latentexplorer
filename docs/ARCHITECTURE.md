@@ -60,6 +60,7 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | `historique.js` | Annuler et rétablir. Appeler `memorise(nom)` juste avant toute modification de `e` voulue par l'utilisateur. |
 | `carte.js` | L'espace à l'écran et ses gestes. |
 | `image.js` | L'image en direct, la dérive, la HD à l'arrêt. |
+| `source.js` | Sous l'image, ce qu'elle montre : le mélange du curseur ou une variante, et ce qu'on a peint. |
 | `versions.js` | La planche des versions, et les onglets du bas. |
 | `portee.js` | L'onglet « Évolution ». |
 | `montage.js` | L'éditeur de trajets. |
@@ -77,8 +78,8 @@ Des modules ES sans étape de construction. `principal.js` les charge.
 | --- | --- |
 | `point` | le curseur bouge |
 | `vue` | l'espace tourne ou zoome ; aucune image ne change |
-| `peinture` | ce qu'on a peint change : seule l'image en direct est concernée |
-| `evolution` | les variantes changent, ou celle que montre l'image |
+| `peinture` | ce qu'on a peint change : l'image en direct et ce qui la décrit, pas les vignettes |
+| `evolution` | les variantes changent, ou l'image passe d'une variante au curseur |
 | `monde` | une image change quelque part : texte, graine, dérive, position, réglage |
 | `idees` | la liste des idées change (sous-entend `monde`) |
 | `choix` | une autre idée est choisie pour ses versions |
@@ -99,7 +100,8 @@ vidéo ; `scene`, pour les vignettes, l'ignore. Au serveur, une zone donne un ma
 `peintre.py`), et une couleur s'ajoute au bruit de départ (`teinte`), convertie par `donnees/couleurs.json`.
 
 **Ce que montre l'image**, c'est `sceneVivante()` : le mélange sous le curseur, avec sa peinture, ou la variante choisie dans l'onglet
-« Évolution » (`essai()`), jusqu'à ce que le curseur bouge. Une variante est une recette, comme un mélange gardé.
+« Évolution » (`essai()`), elle aussi avec la peinture. `legende()` le dit en mots, `partsIci()` en parts. Une variante ne dépend pas de la
+carte : tout geste qui change une idée met donc `passager.essai` à faux avant d'annoncer, sinon l'image ne réagirait pas. Une variante est une recette, comme un mélange gardé.
 
 **La musique** appartient au trajet (`trajet.musique`). La page l'analyse à chaque chargement, le serveur ne fait que garder le fichier
 et le joindre à la vidéo. Pendant la lecture, c'est l'horloge du son qui fait avancer le trajet. `pouls(écoute, élan, t)` ne dépend que

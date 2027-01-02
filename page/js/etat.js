@@ -1,6 +1,6 @@
 // L'état de l'application, son enregistrement dans le navigateur, et les annonces de changement entre modules.
 import { VUE, disposition, poids } from './espace.js';
-import { DERIVE, melange, pleine, recette } from './melange.js';
+import { DERIVE, melange, nomCourt, pleine, recette } from './melange.js';
 
 const CLE = 'explorateur-latent', VERSION = 2;
 const DEPART = {variete:.4, derive:.2, idees:[
@@ -75,7 +75,21 @@ export function scenePeinte(point) { const idees = ideesPleines(); const [a,b] =
 // La scène d'une seule idée, où qu'elle soit.
 export const sceneDe = idee => ({idees:melange([idee], [1]), variete:e.variete, derive:e.derive});
 export const essai = () => passager.essai && e.onglet === 'evolution' && e.evolution?.parent || null;
-export const sceneVivante = () => { const i = essai(); return i ? sceneDe(i) : scenePeinte(e); };
+// La peinture est sur l'image, quoi qu'il y ait dessous : le mélange du curseur, ou une variante.
+export const peintes = () => e.idees.filter(i => i.zone && pleine(i));
+export function sceneVivante() {
+  const i = essai(); if (!i) return scenePeinte(e);
+  const p = peintes(); return {idees:melange([i, ...p], [1, ...p.map(() => 0)], true), ...reglages()};
+}
+// La part de chaque idée de la carte dans l'image ; null quand l'image montre une variante, qui ne dépend pas du curseur.
+export function partsIci() { if (essai()) return null; const l = ideesPleines(), w = poids(l, e); return new Map(l.map((i,k) => [i, w[k]])); }
+// Ce que montre l'image, en mots. Les parts infimes ne se voient pas : on ne les cite pas.
+export function legende() {
+  const i = essai(), l = i ? i.parents.map(p => [p.poids, p.nom]) : [...partsIci()].map(([i,w]) => [w, nomCourt(i)]);
+  const cites = l.filter(([w]) => w >= .03).sort((a,b) => b[0]-a[0]);
+  const peint = [...peintes().map(nomCourt), ...(e.couleurs ? ['couleurs'] : [])];
+  return {variante:!!i, melange:cites.map(([w,n]) => `${Math.round(w*100)} % ${n}`).join(' · '), peint:peint.join(', ')};
+}
 // Ce que montre l'image, en recette ; et toutes les idées simples de la carte.
 export function recetteIci() { const i = essai(), l = i ? [i] : ideesPleines(); return recette(l, i ? [1] : poids(l, e)); }
 export const contenuSimple = () => e.idees.filter(pleine).flatMap(i => recette([i], [1]));

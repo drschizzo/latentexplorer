@@ -1,6 +1,7 @@
 // La planche : d'autres versions de l'idée choisie. Elle ne change que si on choisit une autre idée, pas quand on se déplace.
 import { borne } from './espace.js';
-import { annonce, e, ecoute, nom, passager, sceneVersion } from './etat.js';
+import { annonce, e, ecoute, nom, partsIci, passager, sceneVersion } from './etat.js';
+import { glisse } from './curseur.js';
 import { pleine } from './melange.js';
 import { memorise } from './historique.js';
 import { proche } from './image.js';
@@ -34,6 +35,9 @@ function illustre() { if (e.onglet === 'versions' && passager.choisie) [...planc
 
 $('#autres').onclick = () => { const i = passager.choisie; i.debut = Math.max(...graines()) + 1; i.garde = i.graine; annonce('choix'); };
 surVignette(illustre); ecoute('monde idees choix onglet', rafraichit);
+// Une idée qui ne compte pas ici peut changer de version sans que l'image bouge : on le dit, plutôt que de laisser croire à une panne.
+ecoute('point monde idees choix onglet peinture', () => { const i = passager.choisie; $('#loin').hidden = e.onglet !== 'versions' || !i || !!i.zone || (partsIci()?.get(i) ?? 0) >= .03; });
+$('#y-aller').onclick = () => { memorise('aller ailleurs'); glisse(passager.choisie); };
 new ResizeObserver(() => { const c = borne(Math.floor(planche.clientWidth/92), 3, 16); if (planche.clientWidth && c !== colonnes) { colonnes = c; rafraichit(); } }).observe(planche);
 
 // Les onglets du bas.

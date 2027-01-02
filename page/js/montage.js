@@ -41,7 +41,8 @@ function image(t) {
   const x = marge + ici*parSeconde; if (x > piste.scrollLeft + piste.clientWidth - 40 || x < piste.scrollLeft) piste.scrollLeft = x - 60;
   requestAnimationFrame(image);
 }
-ecoute('lecture', () => { if (!passager.lecture) passager.pouls = null; $('#joue').textContent = passager.lecture ? 'Pause' : 'Lire'; $('#joue').setAttribute('aria-pressed', passager.lecture); });
+ecoute('lecture', () => { if (!passager.lecture && passager.pouls) { passager.pouls = null; annonce('point'); } // à l'arrêt, l'image revient sans le sursaut
+  $('#joue').textContent = passager.lecture ? 'Pause' : 'Lire'; $('#joue').setAttribute('aria-pressed', passager.lecture); });
 
 // --- La ligne de temps
 const reperes = [];

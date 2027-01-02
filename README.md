@@ -5,7 +5,10 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
 
 - **Espace** : cliquer pour aller quelque part, glisser pour tourner, molette pour zoomer. Les images rondes sont des hybrides.
   « Profondeur », à droite, éloigne ou rapproche le curseur ; « Vue entière » annule zoom et rotation.
-- **Idées** : la liste les modifie sans déplacer le curseur ; un clic sur leur vignette y va.
+- **Ce que montre l'image** est écrit dessous : le mélange sous le curseur ou une variante, et ce qui est peint par-dessus. Sur la carte,
+  un fil plein relie le curseur aux idées qui comptent, un pointillé à celles qui sont peintes.
+- **Idées** : la liste les modifie sans déplacer le curseur ; un clic sur leur vignette y va. Le pourcentage est leur part dans l'image :
+  à 0 %, une idée peut changer sans que l'image bouge.
 - **Mes cartes** : enregistre la carte sous un nom, idées et trajet compris, et rouvre les autres. cmd+S met à jour celle qui est
   ouverte. Les cartes sont des fichiers, dans `cartes/` ; « Exporter » et « Ouvrir un fichier » servent à les donner.
 - **Annuler** : le bouton ou cmd+Z, pour tout, y compris un déplacement du curseur ; cmd+maj+Z rétablit.
@@ -15,10 +18,10 @@ le curseur les mélange selon leur distance, et l'image se redessine en direct (
 - **Versions** : chaque idée en a une infinité ; choisir une idée dans la liste pour les voir. « Variété » règle leurs différences.
 - **Évolution** : des variantes de l'image. On clique la préférée, d'autres en naissent, et ainsi de suite. « Audace » va des nuances
   aux surprises : des idées de la bibliothèque s'invitent. « Garder comme idée » pose la trouvaille sur la carte.
-- **Dériver** : glisser sur l'image déplace la composition.
+- **Dériver** : glisser sur l'image déplace la composition de l'idée la plus proche du curseur.
 - **Peindre** : choisir une idée ou une couleur, puis peindre sur l'image. L'idée prend la place peinte et s'y fond : une chouette
   dans un champ de lavande. Une couleur est une consigne, que le modèle suit à sa façon. La peinture reste en place quand on
-  déplace le curseur, et le reste de l'image change autour ; les vidéos la gardent.
+  déplace le curseur, et le reste de l'image change autour ; les variantes et les vidéos la gardent. Survoler « Peint par-dessus » montre où.
 - **Trajet** : des points de passage sur une ligne de temps, à jouer et à recaler. Espace pour jouer.
 - **Musique** : « + Musique », sous le trajet. Elle joue pendant la lecture, ses basses poussent la dérive (« Élan »), et la vidéo la
   garde. « Caler les points » les amène sur les temps, « Toute la musique » étire le trajet sur sa durée. Le fichier est copié dans

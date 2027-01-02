@@ -28,9 +28,13 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 
 - **La variante choisie s'affiche en grand sans passer par la carte.** La poser d'office aurait rempli la carte d'essais ; là, on ne
   garde que ce qu'on veut, avec le même bouton qu'ailleurs.
+- **Modifier une idée ramène l'image au curseur.** Une variante ne dépend pas de la carte : réécrire une idée, changer son rôle ou la
+  retirer ne changeait rien à l'image tant qu'on ne bougeait pas le curseur, et l'application semblait figée. Peindre, la dérive et la
+  variété agissent sur la variante même. Annuler rend la variante.
+- **Ouvrir l'onglet ne quitte pas le curseur** : la lignée part de son mélange, et l'image n'est une variante qu'une fois choisie.
 - **Un changement touche les parents selon leur part** : au hasard égal, trop de variantes ne se distinguaient pas de l'image choisie.
 - **Chaque portée commence par des changements différents** (version, doses, dérive, une idée qui s'invite, une qui part, forme et
-  matière), et rien de peint n'y entre.
+  matière), et rien de peint n'entre dans les variantes ; la peinture reste sur l'image en grand, par-dessus celle qu'on choisit.
 - **La bibliothèque s'invite dès une audace de 0,3.** Avec les seules idées de la carte, souvent toutes déjà dans le mélange, la lignée tourne en rond.
 
 ## Peindre
@@ -93,6 +97,17 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **La molette zoome et ne change aucune image.** Elle enfonçait le curseur : on attendait un zoom, et au bord du cube le curseur
   glissait de côté, si bien qu'un aller-retour ne ramenait pas au départ. La profondeur a son propre réglage, qui s'arrête au bord.
 - **Les vignettes grandissent comme la racine du zoom**, pour que zoomer écarte celles qui se recouvrent.
+
+## Dire ce qui agit sur quoi
+
+- **Trois gestes, trois cibles** : dériver vise l'idée la plus proche, les versions l'idée choisie, le pinceau celle de la palette. Les
+  réunir aurait demandé de déplacer le curseur ou le choix dans le dos de l'utilisateur. Chacun nomme donc sa cible.
+- **Chaque idée porte sa part dans l'image.** À 0 %, la modifier ne se voit pas : c'est normal, mais on le prenait pour une panne.
+- **Plein : compte par sa distance ; pointillé : peinte.** Une idée peinte agit de loin, et rien ne le montrait sur la carte. Sans
+  fil et le curseur pâle : l'image montre une variante.
+- **Ce que montre l'image est écrit dessous, et reste à l'écran** quand la colonne défile, avec de quoi en sortir.
+- **Le pinceau commence par l'idée qui compte le moins** : avec celle du curseur, peindre ne se voyait pas.
+- **Mesuré** : hors de la zone peinte, l'image change un peu aussi (4 à 14 sur 255 en moyenne, contre 15 à 21 dedans).
 
 ## Les photos
 

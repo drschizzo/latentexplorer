@@ -1,6 +1,6 @@
 // L'image en direct, sa dérive, et le rendu HD à l'arrêt.
 import { ecart } from './espace.js';
-import { annonce, e, ecoute, essai, passager, sceneVivante } from './etat.js';
+import { annonce, e, ecoute, essai, ideesPleines, nom, passager, sceneVivante } from './etat.js';
 import { memorise } from './historique.js';
 import { HD, IMAGE, envoie, infos, quand } from './serveur.js';
 
@@ -16,8 +16,8 @@ export const rendu = {id:0, cote:256};
 // Une seule demande à la fois : la suivante part au retour de l'image, avec l'état le plus récent.
 function demande() {
   if (enVol || !sale || !infos.pret) return;
-  sale = false; enVol = true; clearTimeout(minuteurHD);
-  envoie({genre:'image', id:++numero, ...sceneVivante()});
+  const scene = sceneVivante(); // d'abord : si elle échouait après, on attendrait pour toujours une image jamais demandée
+  sale = false; enVol = true; clearTimeout(minuteurHD); envoie({genre:'image', id:++numero, ...scene});
 }
 ecoute('point monde idees peinture evolution onglet', () => { sale = true; demande(); });
 quand('pret', () => { enVol = false; sale = true; demande(); });
@@ -48,7 +48,7 @@ quand(HD, ({id, n, ms, pixels}) => {
   rendu.cote = n; affiche(pixels); bilan(`HD en ${secondes(ms)}`);
 });
 quand('message', m => {
-  if (m.erreur) { enVol = false; dit(m.erreur); }
+  if (m.erreur) { enVol = false; dit(m.erreur); demande(); } // ce qui a changé entre-temps n'attend pas le prochain geste
   if (m.hd_rate === numero) bilan(`Rendu HD impossible : ${m.raison}`);
 });
 ecoute('lecture', () => { if (!passager.lecture) prevoitHD(); });
@@ -56,9 +56,10 @@ function boutonHD() { $('#hd-zone').hidden = !infos.hd.length; $('#hd').checked 
 quand('pret', boutonHD);
 $('#hd').onchange = () => { e.hd = $('#hd').checked; if (e.hd) prevoitHD(); else { clearTimeout(minuteurHD); envoie({genre:'stop'}); bilan(); } annonce(); };
 
-// Glisser sur l'image fait dériver l'idée la plus proche.
-export const proche = () => essai() ?? e.idees.reduce((a,b) => ecart(b, e) < ecart(a, e) ? b : a);
+// Glisser sur l'image fait dériver l'idée la plus proche. Une idée encore vide n'est pas dans l'image : elle ne compte pas.
+export const proche = () => essai() ?? ideesPleines().reduce((a,b) => ecart(b, e) < ecart(a, e) ? b : a);
 function derive(dx, dy) { const i = proche(); memorise('faire dériver l’image', 'derive'); i.u += dx*.008; i.v += dy*.008; annonce('monde'); }
+ecoute('point monde idees evolution onglet', () => { const t = essai() ? 'la variante choisie' : nom(proche()); $('#derive-sujet').textContent = $('#derive-sujet').title = t; });
 toile.onpointerdown = ev => toile.setPointerCapture(ev.pointerId);
 toile.onpointermove = ev => { if (!passager.peindre && toile.hasPointerCapture(ev.pointerId)) derive(ev.movementX, ev.movementY); };
 toile.onkeydown = ev => {

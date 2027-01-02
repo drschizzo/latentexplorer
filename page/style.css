@@ -58,12 +58,20 @@ button.principal { min-width:72px; font-weight:600; }
 #fin { position:absolute; top:24px; height:56px; border-left:3px dashed var(--trajet); }
 #invite { position:absolute; inset:24px 14px 0; margin:0; display:grid; place-content:center; text-align:center; color:var(--doux); font-size:14px; pointer-events:none; }
 .fond { position:absolute; right:8px; top:50%; height:54%; transform:translateY(-50%); z-index:9000; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; color:var(--doux); cursor:default; }
-#entiere { position:absolute; left:12px; bottom:12px; z-index:9000; } .fond b { font-weight:600; }
+#entiere { position:absolute; left:12px; top:12px; z-index:9000; } .fond b { font-weight:600; }
 #profondeur { flex:1; min-height:0; width:22px; writing-mode:vertical-lr; direction:rtl; cursor:ns-resize; }
 .viseur { position:absolute; left:0; top:0; width:72px; height:72px; border:3px solid var(--vif); border-radius:50%; box-shadow:0 0 0 2px #000a, 0 4px 18px #000; cursor:move; z-index:2600; }
+.viseur.inactif { opacity:.45; border-style:dashed; }
+/* Ce que veulent dire les fils, et les gestes, au bas de l'espace. */
+#mode-emploi { position:absolute; left:14px; right:14px; bottom:10px; z-index:8000; margin:0; display:flex; flex-wrap:wrap; gap:2px 16px; color:var(--doux); font-size:12px; pointer-events:none; } #mode-emploi .gestes { margin-left:auto; }
+.trait { display:inline-block; width:22px; margin-right:3px; border-top:3px solid var(--vif); vertical-align:middle; } .trait.peint { border-top:2px dashed var(--vif); }
 aside { overflow-y:auto; display:flex; flex-direction:column; }
-#scene { position:sticky; top:0; z-index:1; flex:none; } #pinceau { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; } #image.peindre { cursor:none; }
+#scene { position:sticky; top:0; z-index:1; flex:none; background:var(--fond); } #toile { position:relative; } #pinceau { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; } #image.peindre { cursor:none; }
 #image { display:block; width:100%; aspect-ratio:1; background:var(--plan); cursor:move; touch-action:none; }
+/* Ce que montre l'image. */
+#source { display:grid; gap:4px; font-size:13px; padding:10px 20px; border-bottom:1px solid var(--trait); } #source > div { display:flex; gap:8px; align-items:baseline; min-width:0; } #source b { font-weight:600; white-space:nowrap; }
+#source span { flex:1; min-width:0; color:var(--doux); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #source .lien { margin:0; white-space:nowrap; } #source.variante #source-quoi { color:var(--vif); }
+.but { margin:0; color:var(--doux); font-size:13px; } .but b { color:var(--texte); font-weight:600; } #derive-zone { display:grid; gap:10px; } #derive-zone .but { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .corps { padding:16px 20px 24px; display:grid; gap:18px; }
 .aide { margin:0; color:var(--doux); font-size:13px; } .aide a { color:var(--texte); }
 .rang { display:flex; gap:8px; flex-wrap:wrap; }
@@ -74,9 +82,11 @@ label.g { display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:ce
 input[type=range] { accent-color:var(--vif); width:100%; }
 h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
 .liste { list-style:none; margin:12px 0 0; padding:0; display:grid; gap:6px; }
-.liste li { display:grid; grid-template-columns:auto 1fr auto; gap:6px; align-items:start; scroll-margin:calc(clamp(320px,34vw,512px) + 10px) 0 10px; }
+.liste li { display:grid; grid-template-columns:auto 1fr 42px auto; gap:6px; align-items:start; scroll-margin:calc(clamp(320px,34vw,512px) + 80px) 0 10px; }
 .voir { padding:0; border:0; background:none; cursor:pointer; border-radius:6px; } .voir .vignette { width:36px; height:36px; border-radius:6px; }
 .voir:hover .vignette { box-shadow:0 0 0 2px var(--texte); } .choisie .voir .vignette { box-shadow:0 0 0 2px var(--vif); }
+/* La part d'une idée dans l'image. */
+.part { align-self:start; min-height:36px; display:grid; align-content:center; white-space:pre-line; text-align:right; font-size:12px; line-height:1.25; font-variant-numeric:tabular-nums; } .part.nulle { color:var(--doux); }
 /* Une ligne, sauf pour l'idée choisie, qui se lit en entier. */
 .liste textarea { scroll-margin:inherit; resize:none; height:36px; white-space:nowrap; overflow:hidden; line-height:20px; min-width:0; font:inherit; font-size:14px; color:var(--texte); background:var(--plan); border:1px solid var(--trait); border-radius:6px; padding:7px 10px; }
 .liste .choisie textarea { height:auto; min-height:36px; max-height:120px; white-space:pre-wrap; overflow:auto; field-sizing:content; border-color:var(--doux); }
@@ -114,7 +124,7 @@ h2 { font-size:15px; font-weight:600; margin:0 0 8px; }
 #etat { font-size:13px; color:var(--doux); font-variant-numeric:tabular-nums; min-height:1.45em; }
 :focus-visible { outline:2px solid var(--vif); outline-offset:2px; }
 .carte:focus-visible, #image:focus-visible { outline-offset:-3px; }
-@media (max-width:760px) { body { height:auto; grid-template-columns:minmax(0,1fr); } aside { order:-1; overflow:visible; } .cartes { grid-template-rows:auto auto; } .carte { height:60vh; } .titre:not(.onglets) { flex-wrap:wrap; } .titre p { display:none; } .titre a { flex:1; } }
+@media (max-width:760px) { body { height:auto; grid-template-columns:minmax(0,1fr); } aside { order:-1; overflow:visible; } .cartes { grid-template-rows:auto auto; } .carte { height:60vh; } .titre:not(.onglets) { flex-wrap:wrap; } .titre p, #mode-emploi .gestes { display:none; } .titre a { flex:1; } }
 @media (prefers-reduced-motion:reduce) { .vignette canvas { transition:none; } }
 
 /* L'export en vidéo */
@@ -156,6 +166,8 @@ label.b input[type=file] { position:absolute; inset:0; opacity:0; width:100%; cu
 .ton { position:relative; width:36px; height:36px; padding:0; border:0; border-radius:6px; cursor:pointer; overflow:hidden; } .ton .vignette { width:36px; height:36px; }
 .ton.couleur { width:26px; height:26px; border-radius:50%; box-shadow:inset 0 0 0 1px #fff3; } .ton:hover { outline:2px solid var(--doux); outline-offset:1px; }
 .ton[aria-pressed=true] { outline:2px solid var(--vif); outline-offset:2px; }
+/* Un point : cette idée est peinte quelque part. */
+.ton.peinte::after { content:""; position:absolute; right:3px; top:3px; width:9px; height:9px; border-radius:50%; background:var(--vif); box-shadow:0 0 0 2px #000a; }
 .ton.autre { background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red); } .ton.autre input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 #palette .b { padding:3px 10px; font-size:13px; } #palette .ligne { align-items:center; gap:8px; } #palette .ligne label { flex:1; }
 

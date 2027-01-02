@@ -1,16 +1,16 @@
 // L'espace des idées à l'écran : une image par idée, une par hybride, le curseur, le trajet. Tourner ou avancer ne
 // redessine aucune image : elles sont accrochées à l'espace, pas à la vue.
-import { VUE, borne, depuis, hybrides, poids, profondeurs, vers } from './espace.js';
+import { VUE, borne, depuis, hybrides, profondeurs, vers } from './espace.js';
 import { chemin, duree } from './chemin.js';
-import { annonce, e, ecoute, essai, nom, passager, scene } from './etat.js';
+import { annonce, e, ecoute, essai, nom, partsIci, passager, scene } from './etat.js';
 import { arrete, glisse, pivote, pose, vueEntiere } from './curseur.js';
-import { ROLES } from './melange.js';
+import { ROLES, nomCourt, pleine } from './melange.js';
 import { memorise } from './historique.js';
 import { surImage, toile } from './image.js';
 import { montre, surVignette, veut } from './vignettes.js';
 
 const carte = document.querySelector('#carte'), fils = carte.querySelector('.fils'), ctx = fils.getContext('2d');
-const viseur = carte.querySelector('.viseur'), direct = viseur.getContext('2d'), profondeur = document.querySelector('#profondeur'), entiere = document.querySelector('#entiere');
+const viseur = carte.querySelector('.viseur'), direct = viseur.getContext('2d'), profondeur = document.querySelector('#profondeur'), entiere = document.querySelector('#entiere'), modeEmploi = document.querySelector('#trait-peint');
 const FOCALE = 1.9, ZOOM = 5;
 let taille = {w:0, h:0}, prevu = false;
 
@@ -47,8 +47,8 @@ const surIdees = new Map(), surHybrides = new Map();
 let melanges = [];
 function recompose() {
   garde(surIdees, e.idees, i => i, i => {
-    const n = accroche('accroche idee', () => i, {clic:() => { passager.choisie = i; annonce('choix'); va(i); }, debut:() => memorise('déplacer une idée'), bouge:p => { Object.assign(i, p); annonce('monde'); }});
-    image(n, ''); n.title = 'Cliquer pour y aller, glisser pour déplacer'; return n;
+    const n = accroche('accroche idee', () => i, {clic:() => { passager.choisie = i; annonce('choix'); va(i); }, debut:() => memorise('déplacer une idée'), bouge:p => { Object.assign(i, p); passager.essai = false; annonce('monde'); }});
+    image(n, ''); n.title = 'Cliquer pour y aller, glisser pour la déplacer'; return n;
   });
   melange();
 }
@@ -93,6 +93,7 @@ let trace = [];
 export const redessine = () => { if (!prevu) { prevu = true; requestAnimationFrame(dessine); } };
 const COINS = [0,1,2,3,4,5,6,7].map(n => ({x:n&1?.5:-.5, y:n&2?.5:-.5, z:n&4?.5:-.5}));
 const ARETES = [0,1,2,3,4,5,6,7].flatMap(a => [1,2,4].filter(b => !(a & b)).map(b => [a, a|b]));
+const court = i => pleine(i) ? nomCourt(i) : nom(i);
 function dessine() {
   prevu = false; if (!taille.w) return;
   const {w, h} = taille, dpr = devicePixelRatio, W = Math.round(w*dpr), H = Math.round(h*dpr);
@@ -100,9 +101,14 @@ function dessine() {
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
   const ligne = (points, couleur, largeur) => { ctx.beginPath(); points.forEach(p => ctx.lineTo(...p)); ctx.strokeStyle = couleur; ctx.lineWidth = largeur; ctx.stroke(); };
   const coins = COINS.map(c => ecran(vers(e.vue, c))); ARETES.forEach(([a,b]) => ligne([coins[a], coins[b]], '#eceeea1f', 1));
-  const ici = vers(e.vue, e), centre = ecran(ici), parts = poids(e.idees, e);
-  // Un fil par idée qui participe à l'image, d'autant plus épais qu'elle compte.
-  e.idees.forEach((i,k) => { if (parts[k] > .03) ligne([centre, ecran(vers(e.vue, i))], '#ffd84a', 1 + 5*parts[k]); });
+  const ici = vers(e.vue, e), centre = ecran(ici), parts = partsIci(), peints = e.idees.filter(i => i.zone);
+  // Un fil par idée qui participe à l'image, d'autant plus épais qu'elle compte ; en pointillé, celles qu'on a peintes, où qu'elles soient.
+  // Aucun quand l'image montre une variante : elle ne dépend pas du curseur.
+  if (parts) e.idees.forEach(i => {
+    const bouts = [centre, ecran(vers(e.vue, i))], w = parts.get(i) ?? 0; if (w > .03) ligne(bouts, '#ffd84a', 1 + 5*w);
+    else if (i.zone) { ctx.setLineDash([3, 6]); ligne(bouts, '#ffd84a', 2); ctx.setLineDash([]); }
+  });
+  viseur.classList.toggle('inactif', !parts); modeEmploi.hidden = !peints.length;
   if (trace.length) { const t = trace.map(p => ecran(vers(e.vue, p))); ligne(t, '#000a', 5); ligne(t, '#7fd1ff', 2.5); }
 
   // Les images grandissent moins vite que les distances : zoomer écarte celles qui se recouvrent.
@@ -114,7 +120,7 @@ function dessine() {
       if (n.legende) n.legende.style.transform = `translate(-50%,${64*g - 11}px)`;
     }
   };
-  e.idees.forEach((i,k) => { const n = surIdees.get(i); if (!n) return; place(n, i, .2); n.legende.textContent = i.role ? `${ROLES[i.role]} : ${nom(i)}` : nom(i); n.setAttribute('aria-pressed', i === passager.choisie); });
+  e.idees.forEach((i,k) => { const n = surIdees.get(i); if (!n) return; place(n, i, .2); n.legende.textContent = i.role ? `${ROLES[i.role]} : ${court(i)}` : court(i); n.setAttribute('aria-pressed', i === passager.choisie); });
   melanges.forEach(m => place(surHybrides.get(m.cle), m, .11));
   balises.forEach((n,k) => place(n, e.trajet.points[k], 0, 3000));
   viseur.style.transform = `translate(${centre[0]}px,${centre[1]}px) translate(-50%,-50%) scale(${grosseur(ici[2])})`;
@@ -162,5 +168,5 @@ entiere.onclick = vueEntiere;
 
 surVignette(illustre);
 surImage(() => essai() || direct.drawImage(toile, 0, 0, viseur.width, viseur.height));
-ecoute('idees', recompose); ecoute('monde', melange); ecoute('trajet idees', balise); ecoute('point vue monde idees choix trajet', redessine);
+ecoute('idees', recompose); ecoute('monde', melange); ecoute('trajet idees', balise); ecoute('point vue monde idees peinture evolution onglet choix trajet', redessine);
 new ResizeObserver(() => { taille = {w:carte.clientWidth, h:carte.clientHeight}; redessine(); }).observe(carte);

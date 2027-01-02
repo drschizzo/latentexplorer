@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { VUE, depuis, disposition, ecart, hybrides, placeLibre, poids, profondeurs, tourne, vers } from '../page/js/espace.js';
 import { ajoute, caleSur, chemin, duree, film, propose, regleDuree, reglePause, regleTemps, retire } from '../page/js/chemin.js';
-import { migre, scene, e } from '../page/js/etat.js';
+import { legende, migre, neuve, partsIci, passager, scene, sceneVivante, e } from '../page/js/etat.js';
 import { melange, nomCourt, recette } from '../page/js/melange.js';
 import { gomme, peintCouleur, peintIdee, tache } from '../page/js/pinceau.js';
 import { portee } from '../page/js/evolution.js';
@@ -151,6 +151,25 @@ test('une idée peinte va au serveur même loin du curseur, sans changer les vig
   const l = [I('a'), I('loin', {zone:Array(256).fill(50)})]; assert.equal(melange(l, [1,0]).length, 1);
   const m = melange(l, [1,0], true); assert.equal(m.length, 2); assert.equal(m[1].poids, 0); assert.equal(m[1].zone[0], .5);
   const g = I('g', {parents:recette([I('x'), I('y')], [.75,.25]), zone:Array(256).fill(100)}); assert.deepEqual(melange([g], [1], true).map(i => i.zone[0]), [.75,.25]);
+});
+test('l’image d’une variante garde la peinture, et le dit', () => {
+  const avant = {idees:e.idees, onglet:e.onglet, evolution:e.evolution, x:e.x, y:e.y, z:e.z}, zone = Array(256).fill(100);
+  try {
+    const a = neuve({texte:'a red fox', x:0, y:0, z:0}), b = neuve({texte:'an owl', x:.5, y:0, z:0, zone});
+    Object.assign(e, {idees:[a, b], x:0, y:0, z:0, onglet:'evolution', evolution:{rang:1, enfants:[], parent:neuve({texte:'v', parents:[{...I('a whale'), nom:'whale', poids:1}]})}});
+    passager.essai = false; assert.deepEqual(sceneVivante().idees.map(i => i.texte), ['a red fox', 'an owl']); assert.ok(partsIci().get(a) > .99);
+    assert.deepEqual(legende(), {variante:false, melange:'100 % red fox', peint:'owl'});
+    passager.essai = true; const s = sceneVivante(); assert.deepEqual(s.idees.map(i => [i.texte, i.poids, !!i.zone]), [['a whale', 1, false], ['an owl', 0, true]]);
+    assert.equal(partsIci(), null); assert.deepEqual(legende(), {variante:true, melange:'100 % whale', peint:'owl'});
+  } finally { passager.essai = false; Object.assign(e, avant); }
+});
+test('annuler un déplacement rend la variante qu’on regardait', () => {
+  const avant = {idees:e.idees, onglet:e.onglet, evolution:e.evolution, x:e.x, y:e.y, z:e.z};
+  try {
+    Object.assign(e, {onglet:'evolution', evolution:{rang:2, enfants:[], parent:neuve({texte:'v', parents:[{...I('a whale'), nom:'whale', poids:1}]})}}); passager.essai = true;
+    const ici = {x:e.x, y:e.y, z:e.z}; memorise('déplacer le curseur'); Object.assign(e, {x:.4, y:.4, z:0}); passager.essai = false;
+    annule(); assert.equal(passager.essai, true); proche(e, ici);
+  } finally { passager.essai = false; Object.assign(e, avant); }
 });
 test('les variantes sont des recettes valides, toutes différentes de leur parent', () => {
   let g = 7; const h = () => (g = g*16807%2147483647)/2147483647, vivier = Array.from({length:12}, (_,k) => I(`idée ${k}`));
