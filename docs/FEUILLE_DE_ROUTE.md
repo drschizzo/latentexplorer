@@ -21,6 +21,7 @@
 
 - Régler la dérive et la variété le long du trajet
 - SeedVR2 pour dépasser 1536
+- Animer les arrêts d'un trajet, ou l'image sous le curseur, avec LTX-2.3 (voir « La vidéo » dans les décisions)
 - Régler la netteté des frontières entre idées
 - Joindre les photos et la musique à une carte exportée
 - Expliquer les photos dans la page d'explications

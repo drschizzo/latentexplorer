@@ -194,6 +194,13 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
   écart vaut 0,89 à 1,13 fois ses voisins, hors 1 % des images de chaque côté) ; avec les réglages ordinaires, 0,49 à 1,65,
   et un à-coup toutes les 250 images. Maintenant 0,82 à 1,15, pour un fichier plus lourd d'un tiers.
 - **Pas de 1536 en vidéo** : environ 95 s par clé, soit près d'une demi-heure pour trois secondes.
+- **Pas de modèle vidéo pour passer d'une idée à l'autre.** Essayé hors de l'application : LTX-2.3 distillé, 4 bits, MLX
+  (`dgrauet/ltx-2-mlx`), 97 images en 512, un seul tirage par cas. Avec les seuls points du trajet comme images clés, renard → chouette
+  devient un fondu enchaîné, et phare → renard une coupe franche (36 sur 255 d'une image à la suivante). Avec une clé toutes les 24
+  images, prises dans notre export HD, les hybrides reviennent, mais presque sans mouvement nouveau, et moins régulièrement
+  que l'original : pire écart 4,6 contre 1,9, et 7,3 contre 3,5.
+- **Il sait en revanche animer un hybride seul** : à partir d'une image mi-renard mi-chouette, l'animal cligne des yeux et tourne la tête
+  pendant 4 s en restant lui-même. Environ 2 min par vidéo sur M1 Max 32 Go, 13 Go de mémoire GPU au décodage, 28 Go de poids.
 
 ## La vitesse
 
