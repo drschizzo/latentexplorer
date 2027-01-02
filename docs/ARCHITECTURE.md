@@ -126,7 +126,9 @@ s'en servent. Ce qui s'y ajoute les suit donc partout. Une carte relue d'un fich
 
 Une page autonome, sans réseau ni modèle : `index.html` (le texte), `figures.js` (les figures, qui calculent avec le vrai
 code de `js/`), `essais.js` (ce que les figures et les images ont en commun : zones peintes, lignée, musique d'essai ; **pur**) et `images/`, produites par `outils/explications.py`. `essais.js` est lu par l'outil avec Node : le changer, ou
-changer `pinceau.js`, `evolution.js`, `melange.js` ou `rythme.js`, demande de relancer `outils/explications.py creation`. Si `PENTE` ou le mélange change, refaire les
+changer `pinceau.js`, `evolution.js`, `melange.js` ou `rythme.js`, demande de relancer `outils/explications.py creation`. La section « Dans le modèle »
+montre l'attention mesurée (`images/attention.json`) : si `passe.py` ou les biais de `peintre.py` changent, relancer `outils/explications.py attention`,
+et relire les biais écrits dans `figures.js`. Si `PENTE` ou le mélange change, refaire les
 images et relire les chiffres du texte.
 
 Les termes techniques y restent en anglais quand c'est l'usage : token, prompt, seed, step, embedding, padding, softmax,

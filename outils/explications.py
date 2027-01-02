@@ -2,6 +2,7 @@
 
     .venv/bin/python outils/explications.py            petit modèle : le mélange, les versions, la dérive
     .venv/bin/python outils/explications.py creation   petit modèle : forme et matière, peinture, évolution, musique (demande Node)
+    .venv/bin/python outils/explications.py attention  petit modèle : ce que chaque couche lit de chaque prompt (demande Node)
     .venv-hd/bin/python outils/explications.py hd      modèle HD, à lancer ensuite : il part d'une image du premier
     .venv/bin/python outils/explications.py mesures    compare les images HD à l'original
 """
@@ -134,17 +135,23 @@ def petit():
     Image.fromarray((nombres / 3 * 127.5 + 127.5).clamp(0, 255).byte().numpy()).save(SORTIE / "latent-tigre.png")
 
 
+def scenes_de_la_page():
+    """Le texte JSON des scènes de `page/explications/essais.js`, donc du code de la page."""
+    code = "import('./page/explications/essais.js').then(m => console.log(JSON.stringify(m.scenes())))"
+    return subprocess.run(["node", "-e", code], cwd=RACINE, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def idee(texte, poids=1.0, **plus):
+    return {"texte": texte, "graine": 1, "u": 0.8, "v": 0.8, "poids": poids, **plus}
+
+
 def creation():
-    """Ce qu'on fait à partir des idées. Les scènes viennent de `page/explications/essais.js`, donc du code de la page."""
+    """Ce qu'on fait à partir des idées."""
     from latent import peintre
     from latent.chemins import MODELE
     p = peintre.Peintre(MODELE, True)
-    code = "import('./page/explications/essais.js').then(m => console.log(JSON.stringify(m.scenes())))"
-    scenes = subprocess.run(["node", "-e", code], cwd=RACINE, capture_output=True, text=True, check=True).stdout.strip()
+    scenes = scenes_de_la_page()
     e = json.loads(scenes)
-
-    def idee(texte, poids=1.0, **plus):
-        return {"texte": texte, "graine": 1, "u": 0.8, "v": 0.8, "poids": poids, **plus}
 
     def dessine(*idees, **plus):
         return image_de(p, {"idees": list(idees), "variete": 0.3, "derive": 0.2, **plus})
@@ -165,6 +172,38 @@ def creation():
     planche([dessine({**idee(T["phare"]), "u": 0.8 + u, "v": 0.8 + v}, derive=0.6) for u, v in e["pouls"]], 9, 192, "musique.jpg")
     # Un test vérifie que ces images sont encore celles que le code de la page demanderait.
     (SORTIE / "scenes.txt").write_text(hashlib.sha256(scenes.encode()).hexdigest() + "\n")
+
+
+def attention():
+    """Pour trois scènes, et chacune des 3 × 6 couches d'attention : la part de son attention que chaque case donne à chacun des
+    deux prompts, en millièmes, moyennée sur les 16 têtes. Le reste va aux cases de l'image."""
+    import tiny_image_gen.model as modele
+
+    from latent.chemins import MODELE
+    from latent.peintre import Peintre
+    p, lus, vraie = Peintre(MODELE, True), [], modele.attend
+    zone = json.loads(scenes_de_la_page())["zones"][2 * 9 + 4]
+
+    def attend(q, k, v, masque):
+        if q.shape[2] == 256:  # une couche de l'image, pas l'encodage d'un prompt
+            scores = q.float().unflatten(1, (8, 2)) @ k.float()[:, :, None].transpose(-1, -2) / 8
+            biais = masque.float().view(1, 1, 2, 256, -1) if masque.shape[2] > 1 else masque.float()[:, :, None]
+            lus.append((scores + biais).softmax(-1).mean((0, 1, 2)).cpu())
+        return vraie(q, k, v, masque)
+
+    modele.attend = attend
+    piano, mousse = FORMES[0]
+    sujets = [[idee(T["tigre"], 0.45), idee(T["pharaon"], 0.55)], [idee(piano, 0.5, effet=(1, 0.02)), idee(mousse, 0.5, effet=(0.02, 1))],
+              [idee(CROQUIS[1]), idee(PEINTS[0], 0.0, zone=zone)]]
+    images, mesures = [], []
+    for idees in sujets:
+        lus.clear()
+        images.append(image_de(p, {"idees": idees, "variete": 0.3, "derive": 0.2}))
+        n, total = (len(p.jetons(i["texte"])) for i in idees), 0
+        bornes = [(total, total := total + k) for k in n]
+        mesures.append([[(a[:, x:y].sum(1) * 1000).round().int().tolist() for x, y in bornes] for a in lus])
+    planche(images, 3, 256, "attention.jpg")
+    (SORTIE / "attention.json").write_text(json.dumps(mesures, separators=(",", ":")))
 
 
 def hd():
@@ -262,4 +301,4 @@ def mesures():
             print(f"{nom} : {accord(reduit(i)):.2f}, puis {accord(droite):.2f} après recalage de {p}")
 
 
-{"creation": creation, "hd": hd, "mesures": mesures}.get("".join(sys.argv[1:]), petit)()
+{"creation": creation, "attention": attention, "hd": hd, "mesures": mesures}.get("".join(sys.argv[1:]), petit)()

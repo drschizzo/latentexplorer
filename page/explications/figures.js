@@ -209,7 +209,30 @@ function pixels(toile, lit) { const x = toile.getContext('2d'), i = x.createImag
   pointe(pave, [.45, .25], .1, (x, y) => { c.style.left = 100*x+'%'; c.style.top = 100*y+'%'; montre(vue, 'derive.jpg', 10, 10, Math.min(9, Math.floor(10*x)), Math.min(9, Math.floor(10*y)), 'L’image à cet endroit'); });
 }
 
-// 10. Une lignée : l'image 0, ses variantes de 1 à 6, puis celles de chacune.
+// 10. Les couches du modèle, dans l'ordre : c, convolution ; a, attention. D'après LAYERS dans model.py et modele/config.json.
+{
+  const RESEAUX = [['Encodeur de prompt', 'une fois par prompt', 'ccaccaccacacaca'], ['Step 1', 'bruit de 1 à 0,91', 'cacaccacacaa'], ['Step 2', 'bruit de 0,91 à 0,717', 'caaccacacaa'], ['Step 3', 'bruit de 0,717 à 0', 'caaacacacac']];
+  un('#fig-structure .reseaux').innerHTML = RESEAUX.map(([nom, quand, couches]) => { let k = 0; return `<div><p><b>${nom}</b><br>${quand}</p><div role="img" aria-label="${[...couches].map(c => c === 'a' ? 'attention' : 'convolution').join(', ')}">${[...couches].map(c => c === 'a' ? `<i class="${k++ < 3 ? 'forme' : 'matiere'}">${k}</i>` : '<i></i>').join('')}</div></div>`; }).join('');
+}
+// 11. L'attention mesurée dans chaque couche : [scène][couche][prompt][case], en millièmes.
+fetch(image('attention.json')).then(l => l.json()).then(mesures => {
+  const f = un('#fig-attention'), [vue, ...cartes] = f.querySelectorAll('.carre'), textes = f.querySelectorAll('.cols p'), legende = un('.legende', f), mot = l => l.reduce((a,b) => a+b, 0)/l.length/1000;
+  const SCENES = [{noms:['le tigre', 'le masque'], dit:() => ['part de 45 %, biais de −0,80', 'part de 55 %, biais de −0,60']},
+    {noms:['le piano', 'la mousse'], dit:k => k < 3 ? ['part de 98 %, biais de −0,02', 'part de 2 %, biais de −3,9'] : ['part de 2 %, biais de −3,9', 'part de 98 %, biais de −0,02']},
+    {noms:['la lavande', 'la montgolfière'], dit:() => ['biais nul hors de la zone, −13,8 dedans', 'biais nul dans la zone, −13,8 dehors']}];
+  let s = 0, c = 1; const COULEURS = [[72,160,116], [205,90,70]];
+  const barres18 = Array.from({length:18}, (_,k) => { if (k%6 === 0) { const d = document.createElement('div'); d.innerHTML = `<div></div><p>Step ${k/6+1}</p>`; un('.couches', f).append(d); } const b = document.createElement('button'); b.innerHTML = `<i></i><i></i><span>${k%6+1}</span>`; b.onclick = () => { c = k; va(); }; un('.couches', f).lastChild.firstChild.append(b); return b; });
+  const va = () => {
+    const {noms, dit} = SCENES[s], m = mesures[s][c], haut = Math.max(...m.flat()), biais = dit(c%6); montre(vue, 'attention.jpg', 3, 1, s, 0, 'L’image finale');
+    legende.innerHTML = `<span class="apres">${noms[0]}</span><span class="avant">${noms[1]}</span><span class="conv">les cases de l’image</span>`;
+    barres18.forEach((b,k) => { const p = mesures[s][k].map(mot); p.forEach((v,j) => b.children[j].style.setProperty('--p', v)); b.setAttribute('aria-pressed', k === c); b.setAttribute('aria-label', `Step ${Math.floor(k/6)+1}, couche ${k%6+1} : ${noms[0]} ${pourcent(p[0])}, ${noms[1]} ${pourcent(p[1])}`); });
+    cartes.forEach((e,j) => { pixels(un('canvas', e), k => [...COULEURS[j], 255*m[j][k]/haut]); textes[j+1].textContent = `Attention pour ${noms[j]}`; });
+    un('.etat', f).textContent = `Step ${Math.floor(c/6)+1}, couche d’attention ${c%6+1}. ${noms.map((nom,j) => `${nom[0].toUpperCase()+nom.slice(1)} : ${biais[j]}, attention moyenne ${pourcent(mot(m[j]))}.`).join(' ')}`;
+  };
+  choix(un('.boutons', f), ['Mélange', 'Forme et matière', 'Peindre'], k => { s = k; va(); });
+});
+
+// 12. Une lignée : l'image 0, ses variantes de 1 à 6, puis celles de chacune.
 {
   const f = un('#fig-lignee'), grande = un('.carre', f), retour = un('.btn', f), COLS = 7, case_ = (el, k) => montre(el, 'lignee.jpg', COLS, Math.ceil(lignee.length/COLS), k%COLS, Math.floor(k/COLS), detail(lignee[k].parents));
   const boutons = Array.from({length:VARIANTES}, () => { const b = document.createElement('button'); b.className = 'carre variante'; un('.grille6', f).append(b); return b; });
@@ -222,7 +245,7 @@ function pixels(toile, lit) { const x = toile.getContext('2d'), i = x.createImag
   retour.onclick = () => va(0); va(0);
 }
 
-// 11. Le rythme d'un trajet réel : écart entre deux images successives, moyenné par groupes de cinq.
+// 13. Le rythme d'un trajet réel : écart entre deux images successives, moyenné par groupes de cinq.
 {
   const AVANT = [1.9,1.7,1.7,1.4,1,1.1,1.1,1.2,1,1,1.1,1.2,1.3,1.5,1.6,1.7,1.9,1.8,2.2,2.6,2.7,1.7,2.1,2.2,2.2,2,2,1.8,1.5,1.3,1.2,1.1,1.1,1.1,1.1,1.1,1.1,1.2,1.5,1.3,1.2,.9,.8,.8,1,1.4,2.1,2.5,2.6,2.4,2,1.6,1.3,1.1,.9,.7,.6,.6,.6,.5,.5,0,.3,.5,.6,.7,.8,.9,1.1,1.2,1.5,1.8,2.1,2.5,2.9,3.4,4.4,4.1,2.8];
   const APRES = [1.7,1.9,1.8,1.8,1.8,1.9,1.9,1.9,1.9,1.9,1.9,1.8,1.8,1.8,1.7,1.8,1.7,1.6,1.7,1.7,1.7,1.5,1.5,1.5,1.6,1.6,1.6,1.6,1.6,1.7,1.6,1.6,1.6,1.7,1.6,1.8,1.8,1.8,1.8,1.8,1.6,1.5,1.5,1.5,1.5,1.6,1.6,1.6,1.6,1.8,1.4,1.6,1.6,1.6,1.6,1.5,1.6,1.6,1.6,1.6,1.6,1.5,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.3,2.2,2.3,2.1,2.1];
@@ -236,7 +259,7 @@ function pixels(toile, lit) { const x = toile.getContext('2d'), i = x.createImag
   };
 }
 
-// 12. La musique : ses basses, ses temps, et l'image qu'elles déplacent. Le son et l'analyse sont calculés ici.
+// 14. La musique : ses basses, ses temps, et l'image qu'elles déplacent. Le son et l'analyse sont calculés ici.
 {
   const f = un('#fig-musique'), svg = un('svg', f), vue = un('.carre', f), b = un('.btn', f), r = un('input', f), X = t => 10 + t/DUREE*380, fin = derive(DUREE-.01)[0];
   const trace = g => Array.from({length:301}, (_,k) => `${k ? 'L' : 'M'}${X(k/300*DUREE).toFixed(1)} ${g(Math.min(DUREE-.01, k/300*DUREE)).toFixed(1)}`).join('');
@@ -255,7 +278,7 @@ function pixels(toile, lit) { const x = toile.getContext('2d'), i = x.createImag
   r.oninput = () => { if (source) arrete(); va(+r.value); }; b.textContent = 'Écouter'; va(0);
 }
 
-// 13. La même image, avant et après le modèle HD.
+// 15. La même image, avant et après le modèle HD.
 {
   const f = un('#fig-hd'), c = un('.compare', f), [dessous, dessus] = c.querySelectorAll('div'), droite = c.querySelectorAll('span')[1];
   const TAILLES = [512, 1024, 1536], ZONES = [[1,50,50], [4,34,34], [4,50,8], [4,50,62]];
@@ -267,7 +290,7 @@ function pixels(toile, lit) { const x = toile.getContext('2d'), i = x.createImag
   pointe(c, [.5, .5], .05, x => c.style.setProperty('--x', 100*x+'%'));
   choix(un('.tailles', f), TAILLES.map(t => `${t} px`), k => { taille = k; va(); }, 1); choix(un('.zones', f), ['Entière', 'L’œil', 'La coiffe', 'Le museau'], k => { zone = k; va(); });
 }
-// 14. Ses entrées, ses deux steps, ses seeds, et ce qui en reste à 256 px.
+// 16. Ses entrées, ses deux steps, ses seeds, et ce qui en reste à 256 px.
 {
   const [bruit, source, , sortie] = document.querySelectorAll('#fig-entrees .carre');
   montre(bruit, 'hd-passes.jpg', 3, 2, 0, 0, 'Du bruit'); montre(source, 'hybride-256.png', 1, 1, 0, 0, 'L’image de départ'); montre(sortie, 'hybride-512.jpg', 1, 1, 0, 0, 'L’image HD');

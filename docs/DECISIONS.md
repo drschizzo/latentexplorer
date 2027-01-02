@@ -15,6 +15,9 @@ Ce qu'on a essayé, mesuré et choisi. Mesures sur un M1 Max, 32 Go. À lire ava
 - **Les trois premières couches d'attention portent la forme, les trois dernières la matière**, à chaque passage. Essayé sur six paires :
   un fauteuil en cristal, une théière en laiton, une voiture en laine, un visage tatoué de porcelaine. Avec deux couches, la forme se
   perd ; avec quatre, la matière ne passe plus.
+- **Vérifié en relevant l'attention** (`outils/explications.py attention`) : avec un piano en forme et de la mousse en matière, les couches 1 à 3
+  donnent 10 à 73 % de leur attention au piano et moins de 2 % à la mousse ; les couches 4 à 6, l'inverse. La couche 2 lit les
+  textes bien plus que les autres (72 à 74 % au premier passage), les couches 1 et 5 regardent surtout l'image.
 - **Moins bien : partager entre les passages.** Un seul passage pour la forme, et la matière reprend tout ; deux, et elle n'a plus d'effet.
 - **Le bruit suit les parts de la forme**, puisque c'est lui qui la place.
 - **Un rôle laisse 2 % à l'autre moitié, jamais zéro** : près d'elle-même, une idée « Matière » doit encore donner une image.

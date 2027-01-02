@@ -64,6 +64,11 @@ th,td { text-align:left; padding:.5rem .7rem .5rem 0; border-bottom:1px solid va
 .parts output { text-align:right; font-variant-numeric:tabular-nums; }
 .grille6 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
 .variante { border:0; padding:0; cursor:pointer; } .variante:hover { outline:2px solid var(--accent); } .variante[aria-pressed=true] { outline:3px solid var(--accent); outline-offset:1px; }
+.reseaux { display:grid; gap:.7rem; } .reseaux>div { display:grid; grid-template-columns:10.5rem 1fr; gap:.8rem; align-items:center; } .reseaux p { margin:0; font-size:.82rem; line-height:1.35; color:var(--ink-soft); } .reseaux b { color:var(--ink); }
+.reseaux>div>div { display:flex; gap:4px; } .reseaux i { flex:0 1 2rem; height:2.2rem; display:grid; place-items:center; border-radius:4px; font:600 .82rem var(--ui); background:var(--line); color:var(--surface); } .reseaux .forme { background:var(--accent); } .reseaux .matiere { background:var(--hl); }
+.couches { display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem; margin-bottom:1rem; } .couches p { margin:.3rem 0 0; text-align:center; font-size:.82rem; color:var(--ink-soft); } .couches>div>div { display:flex; gap:4px; }
+.couches button { flex:1; min-width:0; height:8rem; padding:0; border:0; border-radius:4px; overflow:hidden; background:var(--line); cursor:pointer; display:flex; flex-direction:column-reverse; position:relative; font:600 .75rem var(--ui); color:var(--ink); } .couches button[aria-pressed=true] { outline:2px solid var(--ink); outline-offset:1px; }
+.couches i { width:100%; height:calc(var(--p)*100%); background:var(--accent); } .couches i+i { background:var(--hl); } .couches span { position:absolute; top:.2rem; left:0; right:0; text-align:center; }
 svg { align-self:center; display:block; width:100%; height:auto; font:13px var(--ui); } svg text { fill:var(--ink-soft); }
 .compare { position:relative; aspect-ratio:1; border-radius:6px; overflow:hidden; cursor:ew-resize; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
 .compare div { position:absolute; inset:0; background-repeat:no-repeat; } .compare .dessus { clip-path:inset(0 calc(100% - var(--x)) 0 0); }
@@ -80,12 +85,12 @@ svg { align-self:center; display:block; width:100%; height:auto; font:13px var(-
 .entrees { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:2rem; align-items:center; } .entrees ul { list-style:none; margin:0; padding:0; display:grid; gap:.7rem; }
 .entrees li { display:grid; grid-template-columns:3.2rem 1fr; gap:.7rem; align-items:center; } .prose .entrees li { margin:0; } .mot { display:grid; place-items:center; font:600 1.1rem var(--texte); color:var(--accent); }
 .boite { position:relative; } .boite:not(.sortie) { border:1px solid var(--accent); background:var(--accent-soft); border-radius:6px; padding:.8rem; } .boite::before { content:"→"; position:absolute; left:-1.55rem; top:calc(50% - .8rem); color:var(--ink-soft); font-size:1.1rem; }
-.legende { display:flex; flex-wrap:wrap; gap:.2rem 1.4rem; margin:0 0 .6rem; } .legende span::before { content:""; display:inline-block; width:1.2rem; height:3px; margin-right:.45rem; vertical-align:middle; background:var(--accent); } .legende .avant::before { background:var(--hl); }
+.legende { display:flex; flex-wrap:wrap; gap:.2rem 1.4rem; margin:0 0 .6rem; } .legende span::before { content:""; display:inline-block; width:1.2rem; height:3px; margin-right:.45rem; vertical-align:middle; background:var(--accent); } .legende .avant::before { background:var(--hl); } .legende .conv::before { background:var(--line); }
 @media (max-width:40rem) {
   .tokens span { padding:0 .25rem; } .tokens { font-size:.72rem; }
   .chaine { grid-template-columns:minmax(0,1fr); gap:1.6rem; } .chaine li { display:grid; grid-template-columns:5rem 1fr; gap:.9rem; align-items:center; } .chaine b { margin:0; }
   .chaine li+li::before,.boite::before { content:"↓"; left:2rem; top:-1.6rem; } .entrees { grid-template-columns:minmax(0,1fr); gap:1.7rem; } .sortie .carre { max-width:10rem; }
-  #fig-rythme text { font-size:19px; }
+  #fig-rythme text { font-size:19px; } .reseaux>div { grid-template-columns:minmax(0,1fr); gap:.3rem; } .reseaux>div>div,.couches>div>div { gap:2px; } .couches { gap:.6rem; }
   body { font-size:1.06rem; } .scene { padding:.8rem; } .cols.pile { grid-template-columns:minmax(0,1fr); } .cols.trois { gap:.4rem; }
   .regle { grid-template-columns:5.5rem 1fr 3.2rem; gap:.5rem; }
 }

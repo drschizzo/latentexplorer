@@ -130,7 +130,7 @@ poids du masque : 1 / 0,6⁴ =  7,7     part :  7,7 / (39,1 + 7,7) = 16 %</co
 
 <h2 id="forme" data-court="Forme et matière">La forme d’une idée, la matière d’une autre</h2>
 <p>Jusqu’ici, une idée donne au mélange tout ce qu’elle contient. Dans l’application, on peut aussi ne lui demander que sa <strong>forme</strong>, ou que sa <strong>matière</strong> : un piano, mais en mousse. Le prompt ne sépare pourtant pas les deux, et rien dans le modèle ne s’appelle « matière ». La séparation vient de l’ordre dans lequel il travaille.</p>
-<p>À chaque step, la grille traverse une suite de <strong>couches</strong>, des calculs qui s’enchaînent, chacun partant du résultat du précédent. Six d’entre elles consultent le prompt. Les premières placent surtout les formes ; les dernières les recouvrent surtout de matière. Il suffit donc de changer les parts en cours de route : les premières couches écoutent le piano, les dernières la mousse. Reste à savoir où passer de l’un à l’autre.</p>
+<p>À chaque step, la grille traverse une suite de <strong>couches</strong>, des calculs qui s’enchaînent, chacun partant du résultat du précédent. Six d’entre elles consultent le prompt. Les premières placent surtout les formes ; les dernières les recouvrent surtout de matière. Il suffit donc de changer les parts en cours de route : les premières couches écoutent le piano, les dernières la mousse. Reste à savoir où passer de l’un à l’autre. (La section <a href="#interieur">Dans le modèle</a> donne le détail du calcul.)</p>
 <figure class="figure" id="fig-forme"><div class="scene"><div class="boutons"></div><div class="cols"><div><div class="carre"></div><p>La forme voulue, seule</p></div><div><div class="carre"></div><p>La matière voulue, seule</p></div><div><div class="carre"></div><p>Mélange ordinaire, moitié-moitié</p></div><div><div class="carre"></div><p class="resultat"></p></div></div>
     <div class="regle" style="margin-top:1rem"><label for="r-forme">Pour la forme</label><input id="r-forme" type="range" min="0" max="6" value="3"><output></output></div><p class="etat" aria-live="polite"></p></div>
   <figcaption><b>Figure 9.</b> Combien de couches, sur six, écoutent la forme ; les suivantes écoutent la matière. L’application en donne toujours trois à chacune. Le bruit de départ, lui, est toujours celui de la forme, puisque c’est lui qui place le sujet.</figcaption></figure>
@@ -163,6 +163,70 @@ poids du masque : 1 / 0,6⁴ =  7,7     part :  7,7 / (39,1 + 7,7) = 16 %</co
 <figure class="figure large" id="fig-derive"><div class="scene"><div class="cols"><div><div class="carre pointe" aria-label="Carte de la dérive"><div class="curseur"></div></div><p>Les deux angles de la dérive</p></div><div><div class="carre"></div><p>L’image à cet endroit</p></div></div></div>
   <figcaption><b>Figure 13.</b> La dérive du phare, sur un tour complet dans chaque direction. Le bord droit rejoint le bord gauche, et le haut rejoint le bas. Le prompt ne change pas : seules la composition et la lumière varient.</figcaption></figure>
 
+<h2 id="interieur" data-court="Dans le modèle">Dans le modèle : où l’on intervient, et comment</h2>
+<p>Cette section est plus technique, et peut être sautée. Elle reprend les réglages précédents dans les termes du calcul : quelles couches, quels tableaux, quelles opérations.</p>
+<p>Un principe d’abord : <strong>on ne modifie jamais les poids du modèle</strong>, les 950 millions de nombres appris à l’entraînement. Rien n’est réentraîné, et aucune couche n’est ajoutée. On agit sur ce qui circule dans le modèle pendant le calcul, à trois endroits : ce qu’il lit des prompts, l’attention qu’il leur porte, et le bruit dont il part. Les photos en ajoutent un quatrième, entre deux steps.</p>
+<h3>La structure du modèle</h3>
+<p>Le modèle est construit à partir de LFM2.5-350M, un petit modèle de langage. Il en garde les deux types de couches, et comporte deux parties :</p>
+<ul>
+  <li><strong>L’encodeur de prompt</strong> (320 millions de paramètres) est le modèle de langage lui-même. Il lit chaque prompt une seule fois. On n’utilise pas le texte qu’il pourrait écrire, mais ce que calculent en chemin ses six couches d’attention : pour chaque token, une <strong>clé</strong>, qui sert à le trouver, et une <strong>valeur</strong>, ce qu’on y lit.</li>
+  <li><strong>Trois réseaux d’image</strong> (un peu plus de 200 millions chacun), un par step. Ils reprennent les mêmes couches, réentraînées pour dessiner, et chacun est spécialisé dans un niveau de bruit. Chaque réseau garde six couches d’attention, et seulement cinq ou six couches de convolution.</li>
+</ul>
+<figure class="figure large" id="fig-structure"><div class="scene"><p class="legende"><span class="conv">Convolution</span><span class="apres">Attention, trois premières : la forme</span><span class="avant">Attention, trois dernières : la matière</span></p><div class="reseaux"></div></div>
+  <figcaption><b>Figure 14.</b> Les couches, dans l’ordre où le calcul les traverse. La couche d’attention numéro 1 de chaque réseau d’image lit les clés et les valeurs de la couche numéro 1 de l’encodeur, et ainsi de suite. LFM2.5-350M a une seizième couche, inutile ici : rien n’en lit le résultat. À la fin, un décodeur de 1,3 million de paramètres change le latent en pixels.</figcaption></figure>
+<p>Dans les réseaux d’image, chacune des 256 cases est représentée par 1 024 nombres. Chaque couche les met à jour de l’une des deux façons, puis les fait passer dans un petit réseau appliqué à chaque case séparément :</p>
+<ul>
+  <li>une <strong>convolution</strong> ne mélange une case qu’avec ses huit voisines. Elle ne voit jamais les prompts : on n’y touche pas ;</li>
+  <li>une <strong>attention</strong> laisse chaque case consulter toutes les autres, et tous les tokens des prompts. C’est la seule porte par laquelle un prompt entre dans l’image, et c’est là qu’on agit.</li>
+</ul>
+<p>Il y a donc 3 × 6 = 18 endroits où régler l’influence des prompts.</p>
+<h3>Le calcul d’une couche d’attention</h3>
+<p>Chaque case produit une <strong>requête</strong> : ce qu’elle cherche. On la compare à toutes les clés disponibles, celles des tokens et celles des 256 cases. Chaque comparaison donne un score, et c’est à ce score que l’application ajoute un nombre, le <strong>biais</strong> :</p>
+<pre><code>score(case, token) = requête(case) · clé(token) / √64  +  log(part)
+attention          = softmax(scores)            la somme vaut 1
+résultat(case)     = Σ attention × valeur</code></pre>
+<p>Comme le softmax prend l’exponentielle des scores, ajouter log(part) revient à multiplier par la part. Avec une part de 100 %, le biais est nul et rien ne change ; à 45 %, il vaut −0,80 ; à 2 %, −3,9 ; et une part nulle est remplacée par un millionième, soit −13,8 : le token devient invisible. Les scores des cases entre elles ne sont pas modifiés. Le calcul se fait pour 16 têtes d’attention à la fois, qui reçoivent toutes le même biais.</p>
+<p>Tous les réglages de mélange se ramènent à ce seul nombre. Ce qui change, c’est de quoi il dépend :</p>
+<div class="defile"><table><tr><th>Réglage</th><th>La part dépend…</th><th>Biais différents</th></tr>
+<tr><td>Mélange du curseur</td><td>de l’idée</td><td>un par idée</td></tr>
+<tr><td>Forme et matière</td><td>de l’idée et de la couche (1 à 3, ou 4 à 6)</td><td>deux par idée</td></tr>
+<tr><td>Peindre avec une idée</td><td>de l’idée et de la case</td><td>256 par idée</td></tr></table></div>
+<p>Les trois se combinent. Et l’on peut vérifier qu’ils agissent, en relevant l’attention pendant le calcul.</p>
+<figure class="figure large" id="fig-attention"><div class="scene"><div class="boutons"></div><p class="legende"></p><div class="couches"></div><div class="cols trois"><div><div class="carre"></div><p>L’image finale</p></div><div><div class="carre"><canvas class="net" width="16" height="16"></canvas></div><p></p></div><div><div class="carre"><canvas class="net" width="16" height="16"></canvas></div><p></p></div></div><p class="etat" aria-live="polite"></p></div>
+  <figcaption><b>Figure 15.</b> L’attention mesurée dans les 18 couches, moyennée sur les 16 têtes. Chaque barre montre à quoi les cases consacrent leur attention : un prompt, l’autre, et pour le reste les autres cases de l’image. Cliquer une barre affiche, case par case, l’attention portée à chaque prompt ; les deux cartes d’une même couche ont la même échelle.</figcaption></figure>
+<p>Trois choses se lisent sur cette figure :</p>
+<ul>
+  <li><strong>Les couches ne lisent pas toutes autant les prompts.</strong> La deuxième leur consacre près des trois quarts de son attention au premier step ; la première et la cinquième regardent surtout l’image. Et presque toutes les lisent moins aux steps suivants qu’au premier.</li>
+  <li><strong>« Forme et matière » bascule net</strong> entre la troisième et la quatrième couche, à chaque step : les barres changent de couleur.</li>
+  <li><strong>« Peindre » suit la zone</strong> : dans les cartes, la montgolfière n’est pratiquement lue que par les cases peintes, dans toutes les couches.</li>
+</ul>
+<p>La part réglée n’est pas l’attention obtenue. Le softmax partage aussi avec les cases de l’image, et un token qui intéresse beaucoup une case garde l’avantage malgré un biais négatif. On règle une tendance, pas un pourcentage de l’image.</p>
+<div class="note"><b>Pourquoi les prompts peuvent se suivre</b><p>Chaque prompt est encodé seul, et la position de chaque mot est inscrite dans sa clé à ce moment-là. Une fois les clés mises bout à bout, leur ordre ne compte plus : ajouter une idée ne modifie pas les clés des autres, et l’on peut garder en mémoire les prompts déjà encodés.</p></div>
+<h3>Entre les couches et entre les steps</h3>
+<p>Les autres réglages ne touchent pas à l’attention. Ils changent les tableaux qui entrent dans le calcul :</p>
+<div class="defile"><table><tr><th>Réglage</th><th>Ce qui est modifié</th><th>Opération</th></tr>
+<tr><td>Variété</td><td>clés et valeurs du prompt, dans les six couches</td><td>+ 0,7 × variété × σ × hasard(seed), où σ est leur écart-type</td></tr>
+<tr><td>Version</td><td>bruit de départ, et le hasard ci-dessus</td><td>tirés de la seed</td></tr>
+<tr><td>Dérive</td><td>bruit de départ</td><td>+ force × quatre motifs lisses, pondérés par le cosinus et le sinus des deux angles</td></tr>
+<tr><td>Mélange, forme, peinture</td><td>bruit de départ</td><td>moyenne des bruits selon les parts de la forme, case par case s’il y a de la peinture, puis remise à la bonne force</td></tr>
+<tr><td>Couleur peinte</td><td>bruit de départ, aux cases peintes</td><td>+ force × opacité × les 128 nombres de la couleur</td></tr>
+<tr><td>Photo</td><td>clés et valeurs, puis l’image devinée</td><td>clés et valeurs apprises d’après la photo ; près de l’idée, l’image devinée est ramenée vers la photo à chaque step</td></tr></table></div>
+<p>La dernière ligne agit <em>entre</em> deux steps. À chaque step, le réseau donne une direction <var>v</var>, dont on tire l’image devinée et le bruit qu’il y voit encore ; on les mélange ensuite au niveau de bruit suivant :</p>
+<pre><code>niveaux t : 1 → 0,91 → 0,717 → 0
+
+v      = réseau_du_step(z, t, clés, valeurs, biais)
+image  = z − t × v
+bruit  = z + (1 − t) × v
+image  = image + rappel × (photo − image)      seulement pour une photo
+z      = (1 − t suivant) × image + t suivant × bruit</code></pre>
+<h3>Ce qui a été essayé et écarté</h3>
+<ul>
+  <li><strong>Partager entre les steps plutôt qu’entre les couches</strong>, la forme au premier step et la matière ensuite : la matière reprend tout, ou n’a plus d’effet.</li>
+  <li><strong>Peindre en n’agissant que sur les couches de la matière</strong> : l’objet peint disparaît.</li>
+  <li><strong>Ramener l’image devinée vers le croquis</strong>, comme pour une photo : il reste un voile, ou le sujet s’efface. Ajouter la couleur au bruit de départ laisse trois steps au modèle pour l’interpréter.</li>
+</ul>
+<p>Tout cela tient dans deux fichiers : <code>latent/peintre.py</code> calcule les parts, les biais et le bruit ; <code>latent/passe.py</code> refait le calcul du réseau en donnant à chaque couche d’attention son propre biais, ce que le code d’origine du modèle ne permet pas. Le Neural Engine, lui, n’accepte qu’un biais « tout ou rien » : l’application y additionne les prompts selon leurs parts, un peu moins fidèlement, et ne peut pas y peindre une idée.</p>
+
 <h2 id="evolution" data-court="Garder et faire évoluer">Garder un mélange, puis le faire évoluer</h2>
 <p>Un mélange réussi n’existe qu’à un endroit de la carte. « Garder comme idée » en fait une idée à part entière, qu’on peut déplacer et mélanger à son tour. On n’enregistre pas l’image, mais sa <strong>recette</strong> : ses idées de départ, avec leurs parts, leurs versions et leur dérive. Comme les mêmes entrées redonnent la même image, rien n’est perdu, et rien n’est à apprendre.</p>
 <p>Mélanger une recette revient à multiplier des parts. Pour un curseur à mi-chemin entre un phare et une idée gardée, faite de 60 % de renard et de 40 % de chouette :</p>
@@ -173,26 +237,26 @@ chouette :  50 % × 40 % = 20 %</code></pre>
 <h3>L’évolution : choisir au lieu de régler</h3>
 <p>Une recette est une courte liste de nombres, facile à modifier au hasard. L’onglet « Évolution » en tire des variantes : les parts changent, une idée change de version ou de dérive, une autre s’invite ou s’en va, l’une ne garde que sa forme et l’autre que sa matière. On clique celle qu’on préfère, elle devient le parent, et on recommence. C’est le principe de la sélection des plantes : le hasard propose, l’œil choisit, et l’on arrive à des images qu’on n’aurait pas su demander.</p>
 <figure class="figure large" id="fig-lignee"><div class="scene"><div class="cols"><div><div class="carre"></div><p>L’image choisie</p></div><div><div class="grille6"></div><p>Ses variantes : cliquer la préférée</p><div class="boutons"><button class="btn">Recommencer</button></div></div></div><p class="etat" aria-live="polite"></p></div>
-  <figcaption><b>Figure 14.</b> Deux générations, tirées au hasard une fois pour toutes, à partir d’un mélange de renard et de chouette. L’application en propose davantage, et sans fin. Son réglage « Audace » fixe le nombre et la nature des changements : à gauche, des nuances ; à droite, des idées venues d’ailleurs.</figcaption></figure>
+  <figcaption><b>Figure 16.</b> Deux générations, tirées au hasard une fois pour toutes, à partir d’un mélange de renard et de chouette. L’application en propose davantage, et sans fin. Son réglage « Audace » fixe le nombre et la nature des changements : à gauche, des nuances ; à droite, des idées venues d’ailleurs.</figcaption></figure>
 
 <h2 id="trajets" data-court="Trajets et rythme">Les trajets : garder un rythme régulier</h2>
 <p>Un trajet est une courbe qui passe par des points de la carte. Si le curseur la parcourt à vitesse constante, l’image reste longtemps presque immobile, puis bascule au milieu : c’est la forme de la courbe de la figure 4. Avancer à vitesse constante <em>dans les parts</em> corrige l’essentiel, mais pas tout. L’image ne réagit pas partout avec la même force : entre 40 et 65 % de masque, le tigre prend une coiffe et change de visage ; entre 0 et 20 %, il ne se passe presque rien.</p>
 <p>Pour les vidéos, on mesure donc l’image elle-même. L’application dessine d’abord une image sur trois, calcule leurs écarts, puis répartit le mouvement pour que l’image change à vitesse constante entre deux points du trajet.</p>
 <figure class="figure large" id="fig-rythme"><div class="scene"><p class="legende"><span class="avant">Avant : vitesse constante dans les parts</span><span class="apres">Après : vitesse constante dans l’image</span></p><svg viewBox="0 0 640 240" role="img" aria-label="Écart entre images successives, avant et après la correction du rythme"></svg><p class="etat">Passer sur la courbe pour lire les valeurs.</p></div>
-  <figcaption><b>Figure 15.</b> Un trajet réel de 13 secondes. Plus la courbe est haute, plus l’image change d’un instant à l’autre : 0 pour une image figée, 255 si tous les pixels passaient du noir au blanc. Les pics rouges sont les moments où l’image semblait sauter ; vers 10 s, au contraire, elle se figeait. Après correction, il reste de légers paliers, parce que l’heure de passage à chaque point est conservée.</figcaption></figure>
+  <figcaption><b>Figure 17.</b> Un trajet réel de 13 secondes. Plus la courbe est haute, plus l’image change d’un instant à l’autre : 0 pour une image figée, 255 si tous les pixels passaient du noir au blanc. Les pics rouges sont les moments où l’image semblait sauter ; vers 10 s, au contraire, elle se figeait. Après correction, il reste de légers paliers, parce que l’heure de passage à chaque point est conservée.</figcaption></figure>
 
 <h3>Suivre une musique</h3>
 <p>Un trajet peut avoir une musique. L’application en mesure les basses, cent fois par seconde, et s’en sert pour déplacer la <strong>dérive</strong> de la figure 13, jamais les idées. Ses deux angles jouent deux rôles : l’un avance tant qu’il y a des basses, l’autre saute à chaque coup puis revient. Comme la dérive tourne en rond, elle peut avancer pendant tout un morceau sans abîmer l’image.</p>
 <figure class="figure large" id="fig-musique"><div class="scene"><div class="cols pile"><div><p class="legende"><span class="avant">Les basses</span><span class="apres">L’avance de la dérive</span></p><svg viewBox="0 0 400 260" role="img" aria-label="Les basses, et l’avance de la dérive, au fil de la musique"></svg><div class="boutons"><button class="btn fort"></button></div></div><div><div class="carre"></div></div></div>
     <div class="regle" style="margin-top:1rem"><label for="r-musique">Instant</label><input id="r-musique" type="range" min="0" max="5.95" step="0.05" value="0"><output></output></div></div>
-  <figcaption><b>Figure 16.</b> Six secondes de percussions fabriquées pour cette page, où les basses s’arrêtent entre 2 et 4 secondes. L’image, un phare, ne bouge alors presque plus. Les traits verticaux sont les temps trouvés par l’application ; « Élan » est réglé ici aux quatre cinquièmes.</figcaption></figure>
+  <figcaption><b>Figure 18.</b> Six secondes de percussions fabriquées pour cette page, où les basses s’arrêtent entre 2 et 4 secondes. L’image, un phare, ne bouge alors presque plus. Les traits verticaux sont les temps trouvés par l’application ; « Élan » est réglé ici aux quatre cinquièmes.</figcaption></figure>
 <p>L’application cherche aussi les <strong>temps</strong>, ceux qu’on marque du pied : d’abord l’intervalle qui se répète le mieux d’une attaque à l’autre, puis la suite d’instants qui le respecte en tombant sur des attaques. « Caler les points » y amène les points du trajet. Dans une vidéo, le rythme régulier se mesure sans la musique : sinon, la correction effacerait justement les coups.</p>
 
 <h2 id="hd" data-court="Le modèle HD">Comment un autre modèle refait la même image en HD</h2>
 <p>Le modèle des sections précédentes, qu’on appellera ici le petit modèle, dessine en 256 × 256 pixels. Le rendu HD est confié à un autre modèle, FLUX.2 klein, dont la partie qui dessine compte à elle seule près de quatre milliards de paramètres, contre moins d’un milliard pour tout le petit modèle. Il est trop lent pour suivre le curseur : 5 secondes pour une image de 512 pixels de côté. Comment retrouve-t-il la même image, alors qu’il ne connaît ni la carte, ni les parts, ni le bruit de départ ?</p>
 <p>La réponse est qu’<strong>on lui montre l’image</strong>. On ne lui demande pas de la réinventer à partir d’un prompt, mais de la restaurer.</p>
 <figure class="figure" id="fig-hd"><div class="scene"><div class="boutons tailles"></div><div class="compare" aria-label="Comparer les deux images"><div></div><div class="dessus"></div><hr><span>256 × 256</span><span></span></div><div class="boutons zones"></div></div>
-  <figcaption><b>Figure 17.</b> Un mélange de tigre et de masque, à gauche tel que l’a dessiné le petit modèle, à droite sa version HD. Faire glisser la séparation. Les deux moitiés ne se raccordent pas tout à fait : on y revient plus bas, avec la correction que fait l’application.</figcaption></figure>
+  <figcaption><b>Figure 19.</b> Un mélange de tigre et de masque, à gauche tel que l’a dessiné le petit modèle, à droite sa version HD. Faire glisser la séparation. Les deux moitiés ne se raccordent pas tout à fait : on y revient plus bas, avec la correction que fait l’application.</figcaption></figure>
 <h3>Ce que reçoit le grand modèle</h3>
 <p>Il part lui aussi d’une grille de bruit, plus grande : 32 × 32 cases pour une image de 512 pixels. Il reçoit en plus deux choses :</p>
 <ul>
@@ -203,29 +267,29 @@ chouette :  50 % × 40 % = 20 %</code></pre>
   <ul><li><div class="carre"></div><div><b>Bruit</b><p>32 × 32 = 1 024 cases</p></div></li><li><div class="carre"></div><div><b>Image de référence</b><p>16 × 16 = 256 cases</p></div></li><li><div class="carre mot">Aa</div><div><b>Prompt fixe</b><p lang="en">“Restore this low-resolution image…”</p></div></li></ul>
   <div class="boite"><b>FLUX.2 klein</b><p>2 steps. Par l’attention, chaque case de bruit consulte les trois entrées.</p></div>
   <div class="boite sortie"><div class="carre"></div><p>Seules les 1 024 cases de bruit sont transformées : elles deviennent l’image de 512 pixels.</p></div></div></div>
-  <figcaption><b>Figure 18.</b> Ce que reçoit le modèle HD pour une image de 512 pixels, et ce qui en sort.</figcaption></figure>
+  <figcaption><b>Figure 20.</b> Ce que reçoit le modèle HD pour une image de 512 pixels, et ce qui en sort.</figcaption></figure>
 <p>Les 256 cases de l’image de référence sont placées à la suite des 1 024 cases de bruit, et toutes participent à l’attention. C’est le même mécanisme que pour le prompt : chaque case à dessiner peut consulter l’image d’origine, y trouver ce qui se passe à sa place, et aussi ce qui l’entoure.</p>
 <figure class="figure" id="fig-passes-hd"><div class="scene"><div class="cols"><div><div class="carre"></div><p>Départ : du bruit</p></div><div><div class="carre"></div><p>Ce que le modèle devine au step 1</p></div><div><div class="carre"></div><p>La grille décodée après le step 1</p></div><div><div class="carre"></div><p>L’image après le step 2</p></div></div></div>
-  <figcaption><b>Figure 19.</b> Le calcul à 512 pixels. L’image vient bien du bruit : ce n’est pas l’original dont on aurait accentué les contours. Le premier step ne parcourt que 11 % du chemin et laisse la grille pleine de bruit, mais le modèle y devine déjà toute l’image, grâce à la référence.</figcaption></figure>
+  <figcaption><b>Figure 21.</b> Le calcul à 512 pixels. L’image vient bien du bruit : ce n’est pas l’original dont on aurait accentué les contours. Le premier step ne parcourt que 11 % du chemin et laisse la grille pleine de bruit, mais le modèle y devine déjà toute l’image, grâce à la référence.</figcaption></figure>
 <p>FLUX.2 klein a été entraîné à modifier des images d’après un prompt. Il a donc appris à reprendre ce qu’on lui montre, et il sait à quoi ressemblent des poils, un iris ou un tissu. À l’endroit où l’original n’a que quelques pixels sombres, il dessine un œil complet, compatible avec ces pixels.</p>
 <p>Les prompts du tigre et du masque ne lui sont pas transmis. Ils seraient même gênants : aucun prompt ne correspond exactement à un mélange, et décrire « un tigre avec une coiffe de pharaon » ramènerait le modèle vers sa propre idée du sujet.</p>
 <figure class="figure" id="fig-sans"><div class="scene"><div class="cols trois"><div><div class="carre"></div><p>L’image à agrandir</p></div><div><div class="carre"></div><p>Prompt seul, essai 1</p></div><div><div class="carre"></div><p>Prompt seul, essai 2</p></div></div></div>
-  <figcaption><b>Figure 20.</b> Ce que dessine le même grand modèle quand on lui décrit l’image au lieu de la lui montrer. Le prompt mentionne le visage doré, la fourrure blanche et la coiffe rayée ; le sujet correspond, mais c’est un autre tigre.</figcaption></figure>
+  <figcaption><b>Figure 22.</b> Ce que dessine le même grand modèle quand on lui décrit l’image au lieu de la lui montrer. Le prompt mentionne le visage doré, la fourrure blanche et la coiffe rayée ; le sujet correspond, mais c’est un autre tigre.</figcaption></figure>
 
 <h3>Est-ce exactement la même image ?</h3>
 <p>Non. Elle en a l’air, mais l’information qui manquait dans l’original ne peut pas être retrouvée : elle est <strong>inventée</strong>, de façon plausible. On peut le vérifier en changeant la seed du grand modèle. Ce qui est imposé par l’original reste presque identique d’un essai à l’autre ; ce qui est inventé change.</p>
 <figure class="figure" id="fig-graines"><div class="scene"><div class="boutons"></div><div class="cols"><div><div class="carre"></div><p>La version HD de l’essai choisi</p></div><div><div class="carre"></div><p>Où les quatre essais diffèrent (en clair)</p></div></div></div>
-  <figcaption><b>Figure 21.</b> Quatre versions HD de la même image, superposées avant d’être comparées. Elles s’accordent sur la pose, les rayures et les couleurs, et diffèrent sur les contours, les moustaches et le grain du pelage.</figcaption></figure>
+  <figcaption><b>Figure 23.</b> Quatre versions HD de la même image, superposées avant d’être comparées. Elles s’accordent sur la pose, les rayures et les couleurs, et diffèrent sur les contours, les moustaches et le grain du pelage.</figcaption></figure>
 <p>On peut aussi faire l’inverse : réduire la version HD à 256 pixels, et la comparer à l’original. Si elle n’avait fait qu’ajouter des détails, on retrouverait à peu près l’original.</p>
 <figure class="figure" id="fig-reduite"><div class="scene"><div class="cols"><div><div class="carre"></div><p>Original</p></div><div><div class="carre"></div><p>Version HD réduite à 256 pixels</p></div><div><div class="carre"></div><p>Différence</p></div><div><div class="carre"></div><p>Différence après recalage</p></div></div></div>
-  <figcaption><b>Figure 22.</b> Les différences sont amplifiées deux fois : noir, aucune différence. Le recalage déplace la version HD de quelques pixels pour la superposer au mieux à l’original.</figcaption></figure>
+  <figcaption><b>Figure 24.</b> Les différences sont amplifiées deux fois : noir, aucune différence. Le recalage déplace la version HD de quelques pixels pour la superposer au mieux à l’original.</figcaption></figure>
 <p>La différence est nette, et concentrée sur les contours. Une partie vient d’un effet discret : le grand modèle redessine l’image <strong>un peu décalée</strong>. Sur nos quatre essais, il la descend de 2 à 4 pixels à l’échelle de l’original, et change sa taille de 1 à 2 %. Rien ne l’oblige à aligner exactement sa grille de 32 × 32 cases sur celle de 16 × 16. Une fois l’image recalée, la ressemblance augmente :</p>
 <div class="defile"><table><tr><th>Comparée à l’original</th><th>Telle quelle</th><th>Après recalage</th></tr>
 <tr><td>Version HD, en montrant l’image (4 essais)</td><td>0,69 à 0,76</td><td>0,86 à 0,89</td></tr>
-<tr><td>Prompt seul (2 essais de la figure 20)</td><td>0,12 et 0,19</td><td>aucun recalage trouvé</td></tr>
+<tr><td>Prompt seul (2 essais de la figure 22)</td><td>0,12 et 0,19</td><td>aucun recalage trouvé</td></tr>
 </table></div>
 <p>La ressemblance est ici un coefficient de corrélation entre les deux images en gris : 1 pour des images identiques, à un réglage de contraste et de luminosité près, et 0 pour des images sans rapport.</p>
-<p>L’application fait donc ce recalage après chaque rendu HD. Elle cherche le décalage et l’étirement qui superposent le mieux les deux images, d’abord très floues, puis de plus en plus nettes, pour ne pas se laisser tromper par les détails inventés. Le calcul prend environ 50 millisecondes. Sauf mention contraire, les figures 17 à 22 montrent le résultat brut du grand modèle, avant cette correction.</p>
+<p>L’application fait donc ce recalage après chaque rendu HD. Elle cherche le décalage et l’étirement qui superposent le mieux les deux images, d’abord très floues, puis de plus en plus nettes, pour ne pas se laisser tromper par les détails inventés. Le calcul prend environ 50 millisecondes. Sauf mention contraire, les figures 19 à 24 montrent le résultat brut du grand modèle, avant cette correction.</p>
 <h3>Au-delà de 512 pixels</h3>
 <p>Pour aller plus loin, on recommence avec le résultat : 256 vers 512, puis 1 024, puis 1 536 pixels. Chaque étape n’a qu’un facteur 2 ou 1,5 à combler, et dispose d’une référence plus riche que la précédente. En contrepartie, elle prend pour acquis les détails inventés par l’étape d’avant.</p>
 
